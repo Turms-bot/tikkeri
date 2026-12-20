@@ -1,0 +1,42 @@
+{
+  "_ohje": "Lähteet. type: youtube (channel_id) tai podcast (rss). lang: fi/en. include = vain jaksot joiden otsikossa tai kuvauksessa on jokin näistä sanan alkuosista. min_minutes toimii YouTubessa vain kun YT_API_KEY on asetettu. enabled:false piilottaa lähteen.",
+  "keyword_sets": {
+    "talous_fi": ["talou", "pörssi", "osake", "osakk", "sijoit", "korko", "korot", "korkojen", "inflaat", "rahoitu", "pankki", "pankit", "keskuspank", "ekp", "velka", "velat", "velkaa", "valtionvel", "vero", "budjet", "asuntomark", "asuntolain", "taantum", "talouskasvu", "bkt", "työttömyy", "työllisyy", "rahasto", "osing", "markkin", "kurssi", "yritys", "yritykset", "yrittäj", "raha", "rahan", "tulli", "tullit", "kauppasota", "nokia", "kryptovaluut", "bitcoin", "säästä", "eläke", "eläkk", "palkka", "palkat", "hinta", "hinnat"]
+  },
+  "sources": [
+    {"id": "kauppalehti", "name": "Kauppalehti", "lang": "fi", "type": "youtube", "channel_id": "UC3GnKfiQ5RquuAsNdHPwXEw", "min_minutes": 10},
+    {"id": "kl-porssitoimitus", "name": "Kauppalehti · Pörssitoimitus", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/11a4de5c0/podcast/rss"},
+    {"id": "kvartti", "name": "Kvartti · Aristoi", "lang": "fi", "type": "youtube", "channel_id": "UCcursEdv0vHyvHckcyyKDqw"},
+    {"id": "inderes-tv", "name": "Inderes", "lang": "fi", "type": "youtube", "channel_id": "UCA8t6FufzhadZJZBXiYW8jQ", "max_items": 12, "min_minutes": 5},
+    {"id": "inderes-podi", "name": "inderesPodi", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fa34fa1c/podcast/rss"},
+    {"id": "raharadio", "name": "Raharadio · Inderes", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fc3d0d90/podcast/rss"},
+    {"id": "nordnet-yt", "name": "Nordnet Suomi", "lang": "fi", "type": "youtube", "channel_id": "UCcgHKsmue8JJGSRsBgcWhVg", "min_minutes": 5},
+    {"id": "rahapodi", "name": "Rahapodi · Nordnet", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/91fdcc94/podcast/rss"},
+    {"id": "viisas-raha", "name": "Viisas Raha", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fda52208/podcast/rss"},
+    {"id": "asiastudio", "name": "Asiastudio", "lang": "fi", "type": "youtube", "channel_id": "UC8ZjfpqmtJ4jr-wqwZwHTsA", "include": "talous_fi"},
+    {"id": "puheenaihe", "name": "Puheenaihe", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/91bd59c/podcast/rss", "include": "talous_fi"},
+    {"id": "sijoituskasti", "name": "Sijoituskästi", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/29b70290/podcast/rss", "enabled": false},
+    {"id": "vain-talouselamaa", "name": "Vain Talouselämää", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/10b88e6fc/podcast/rss", "enabled": false},
+
+    {"id": "odd-lots", "name": "Bloomberg · Odd Lots", "lang": "en", "type": "podcast", "rss": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8a94442e-5a74-4fa2-8b8d-ae27003a8d6b/982f5071-765c-403d-969d-ae27003a8d83/podcast.rss"},
+    {"id": "planet-money", "name": "NPR · Planet Money", "lang": "en", "type": "podcast", "rss": "https://feeds.npr.org/510289/podcast.xml"},
+    {"id": "rational-reminder", "name": "Rational Reminder", "lang": "en", "type": "podcast", "rss": "https://rss.libsyn.com/shows/127327/destinations/763774.xml"},
+    {"id": "prof-g-markets", "name": "Prof G Markets", "lang": "en", "type": "podcast", "rss": "https://feeds.megaphone.fm/profgmarkets"},
+    {"id": "macro-voices", "name": "Macro Voices", "lang": "en", "type": "podcast", "rss": "https://feed.podbean.com/macrovoices/feed.xml"},
+    {"id": "patrick-boyle", "name": "Patrick Boyle", "lang": "en", "type": "youtube", "channel_id": "UCASM0cgfkJxQ1ICmRilfHLw"},
+    {"id": "ben-felix", "name": "Ben Felix", "lang": "en", "type": "youtube", "channel_id": "UCDXTQ8nWmx_EhZ2v-kp7QxA"},
+    {"id": "the-compound", "name": "The Compound", "lang": "en", "type": "youtube", "channel_id": "UCBRpqrzuuqE8TZcWw75JSdw", "min_minutes": 10},
+    {"id": "morningstar", "name": "Morningstar", "lang": "en", "type": "youtube", "channel_id": "UChub1tZZuWn9YYHJZZYTbMg", "min_minutes": 5}
+  ],
+  "discover": {
+    "_ohje": "Löydöt-välilehti. Vaatii YT_API_KEY-salaisuuden. Haku tehdään joka 4. tunti.",
+    "every_hours": 4,
+    "queries": ["sijoittaminen", "osakkeet", "pörssi", "korot talous", "osingot"],
+    "min_minutes": 8,
+    "min_subscribers": 1000,
+    "lookback_hours": 72,
+    "max_results": 25,
+    "block_words": ["tienaa", "rikastu", "rikkaaksi", "forex", "signaali", "10x", "100x", "airdrop", "kasino", "casino", "vedonly", "bonus", "#shorts", "giveaway", "arvonta"],
+    "block_channels": []
+  }
+}

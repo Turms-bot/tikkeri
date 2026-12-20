@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Tikkeri: hakee podcast- ja YouTube-syötteet ja kirjoittaa data/feed.json.
+
+Ajetaan GitHub Actionsissa tunnin välein. Ei ulkoisia kirjastoja.
+Valinnainen ympäristömuuttuja YT_API_KEY:
+  - hakee YouTube-videoiden kestot (min_minutes-suodatin)
+  - tekee Löydöt-haun (discover-asetukset sources.json:ssa)
+"""
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCES = os.path.join(ROOT, "sources.json")
+OUT = os.path.join(ROOT, "data", "feed.json")
+UA = "Mozilla/5.0 (Tikkeri feed reader; +https://github.com)"
+MAX_AGE_DAYS = 30
+DEFAULT_MAX_ITEMS = 10
+YT_API = "https://www.googleapis.com/youtube/v3/"
+
+NS = {
+    "atom": "http://www.w3.org/2005/Atom",
+    "yt": "http://www.youtube.com/xml/schemas/2015",
+    "media": "http://search.yahoo.com/mrss/",
+    "itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+    "content": "http://purl.org/rss/1.0/modules/content/",
+}
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
+
+
+def get(url, timeout=25):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def get_json(url):
+    return json.loads(get(url).decode("utf-8"))
+
+
+def clean_text(s, limit=280):
+    if not s:
+        return ""
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html.unescape(s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s if len(s) <= limit else s[: limit - 1].rstrip() + "…"
+
+
+def parse_date(s):
+    if not s:
+        return None
+    s = s.strip()
+    try:
+        d = parsedate_to_datetime(s)
+    except (TypeError, ValueError):
+        try:
+            d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(timezone.utc)
+
+
+def parse_duration(s):
+    """itunes:duration (SS, MM:SS, HH:MM:SS) tai ISO 8601 (PT1H2M3S) -> sekunnit."""
+    if not s:
+        return None
+    s = s.strip()
+    m = re.fullmatch(r"P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", s)
+    if m and s.startswith("P"):
+        h, mi, se = (int(x or 0) for x in m.groups())
+        return h * 3600 + mi * 60 + se
+    if re.fullmatch(r"[\d:]+", s):
+        parts = [int(p) for p in s.split(":")]
+        sec = 0
+        for p in parts:
+            sec = sec * 60 + p
+        return sec
+    return None
+
+
+def keyword_match(text, stems):
+    t = text.lower()
+    for st in stems:
+        if re.search(r"(?<![\wåäö])" + re.escape(st.lower()), t):
+            return True
+    return False
+
+
+# ---------- Podcastit ----------
+
+def fetch_podcast(src):
+    root = ET.fromstring(get(src["rss"]))
+    ch = root.find("channel")
+    if ch is None:
+        return []
+    ch_img = None
+    im = ch.find("itunes:image", NS)
+    if im is not None:
+        ch_img = im.get("href")
+    if not ch_img:
+        ch_img = ch.findtext("image/url")
+    items = []
+    for it in ch.findall("item"):
+        enc = it.find("enclosure")
+        if enc is None or not enc.get("url"):
+            continue
+        img = it.find("itunes:image", NS)
+        desc = it.findtext("itunes:summary", namespaces=NS) or it.findtext("description") or ""
+        guid = it.findtext("guid") or enc.get("url")
+        items.append({
+            "id": src["id"] + ":" + re.sub(r"\W+", "", guid)[-40:],
+            "kind": "audio",
+            "title": clean_text(it.findtext("title"), 200),
+            "url": it.findtext("link") or enc.get("url"),
+            "media": enc.get("url"),
+            "image": (img.get("href") if img is not None else None) or ch_img,
+            "published": parse_date(it.findtext("pubDate")),
+            "duration": parse_duration(it.findtext("itunes:duration", namespaces=NS)),
+            "desc": clean_text(desc),
+        })
+    return items
+
+
+# ---------- YouTube ----------
+
+def fetch_youtube(src):
+    url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + src["channel_id"]
+    root = ET.fromstring(get(url))
+    items = []
+    for e in root.findall("atom:entry", NS):
+        vid = e.findtext("yt:videoId", namespaces=NS)
+        link = e.find("atom:link", NS)
+        href = link.get("href") if link is not None else ""
+        if not vid or "/shorts/" in href:
+            continue
+        grp = e.find("media:group", NS)
+        desc = grp.findtext("media:description", namespaces=NS) if grp is not None else ""
+        thumb = None
+        if grp is not None and grp.find("media:thumbnail", NS) is not None:
+            thumb = grp.find("media:thumbnail", NS).get("url")
+        items.append({
+            "id": "yt:" + vid,
+            "kind": "video",
+            "title": clean_text(e.findtext("atom:title", namespaces=NS), 200),
+            "url": "https://www.youtube.com/watch?v=" + vid,
+            "media": vid,
+            "image": thumb or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            "published": parse_date(e.findtext("atom:published", namespaces=NS)),
+            "duration": None,
+            "desc": clean_text(desc),
+        })
+    return items
+
+
+def yt_video_details(ids, key):
+    """Palauttaa {videoId: {duration, live, lang}}; 1 kiintiöyksikkö / 50 videota."""
+    out = {}
+    ids = list(dict.fromkeys(ids))
+    for i in range(0, len(ids), 50):
+        q = urllib.parse.urlencode({
+            "part": "contentDetails,snippet,liveStreamingDetails",
+            "id": ",".join(ids[i:i + 50]), "key": key,
+        })
+        data = get_json(YT_API + "videos?" + q)
+        for v in data.get("items", []):
+            sn = v.get("snippet", {})
+            out[v["id"]] = {
+                "duration": parse_duration(v.get("contentDetails", {}).get("duration")),
+                "live": sn.get("liveBroadcastContent") in ("live", "upcoming"),
+                "lang": (sn.get("defaultAudioLanguage") or sn.get("defaultLanguage") or "").lower(),
+                "channel_id": sn.get("channelId"),
+                "channel": sn.get("channelTitle"),
+            }
+    return out
+
+
+# ---------- Löydöt ----------
+
+def discover(cfg, followed_channels, key, log):
+    since = (now_utc() - timedelta(hours=cfg.get("lookback_hours", 72))).strftime("%Y-%m-%dT%H:%M:%SZ")
+    found = {}
+    for q in cfg["queries"]:
+        params = urllib.parse.urlencode({
+            "part": "snippet", "q": q, "type": "video", "relevanceLanguage": "fi",
+            "regionCode": "FI", "publishedAfter": since, "order": "date",
+            "maxResults": cfg.get("max_results", 25), "key": key,
+        })
+        try:
+            data = get_json(YT_API + "search?" + params)
+        except Exception as ex:  # noqa: BLE001
+            log(f"  Löydöt-haku '{q}' epäonnistui: {ex}")
+            continue
+        for r in data.get("items", []):
+            vid = r["id"].get("videoId")
+            if vid and vid not in found:
+                found[vid] = {"snippet": r["snippet"], "hit": q}
+    if not found:
+        return [], []
+
+    det = yt_video_details(list(found), key)
+    ch_ids = list({d["channel_id"] for d in det.values() if d.get("channel_id")})
+    subs = {}
+    for i in range(0, len(ch_ids), 50):
+        q = urllib.parse.urlencode({"part": "statistics", "id": ",".join(ch_ids[i:i + 50]), "key": key})
+        for c in get_json(YT_API + "channels?" + q).get("items", []):
+            st = c.get("statistics", {})
+            subs[c["id"]] = None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0))
+
+    block_words = [w.lower() for w in cfg.get("block_words", [])]
+    block_ch = set(cfg.get("block_channels", []))
+    keep, cut = [], []
+    for vid, f in found.items():
+        sn, d = f["snippet"], det.get(vid, {})
+        title = clean_text(sn.get("title"), 200)
+        ch_id = sn.get("channelId")
+        text = (title + " " + (sn.get("description") or "")).lower()
+        reason = None
+        bw = [w for w in block_words if w in text]
+        if ch_id in followed_channels:
+            continue  # on jo pääsyötteessä
+        if ch_id in block_ch:
+            reason = "Estetty kanava"
+        elif bw:
+            reason = "Estosana: " + ", ".join(bw[:2])
+        elif d.get("live"):
+            reason = "Live-lähetys"
+        elif d.get("duration") is not None and d["duration"] < 70:
+            reason = "Shorts"
+        elif d.get("duration") is not None and d["duration"] < cfg.get("min_minutes", 8) * 60:
+            reason = f"Alle {cfg.get('min_minutes', 8)} min"
+        elif d.get("lang") and not d["lang"].startswith("fi"):
+            reason = "Kieli: " + d["lang"]
+        elif subs.get(ch_id) is not None and subs[ch_id] < cfg.get("min_subscribers", 1000):
+            reason = f"Alle {cfg.get('min_subscribers', 1000)} tilaajaa"
+        if reason:
+            cut.append({"title": title, "channel": sn.get("channelTitle"), "why": reason})
+            continue
+        thumbs = sn.get("thumbnails", {})
+        keep.append({
+            "id": "yt:" + vid, "kind": "video", "lang": "fi",
+            "source": sn.get("channelTitle"), "source_id": "disc:" + ch_id, "channel_id": ch_id,
+            "subs": subs.get(ch_id), "hit": f["hit"], "title": title,
+            "url": "https://www.youtube.com/watch?v=" + vid, "media": vid,
+            "image": (thumbs.get("high") or thumbs.get("medium") or {}).get("url"),
+            "published": parse_date(sn.get("publishedAt")), "duration": d.get("duration"),
+            "desc": clean_text(sn.get("description")),
+        })
+    keep.sort(key=lambda x: x["published"] or now_utc(), reverse=True)
+    return keep, cut
+
+
+# ---------- Pääohjelma ----------
+
+def iso(d):
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
+
+
+def main():
+    cfg = json.load(open(SOURCES, encoding="utf-8"))
+    sets = cfg.get("keyword_sets", {})
+    key = os.environ.get("YT_API_KEY", "").strip()
+    log = lambda m: print(m, file=sys.stderr)  # noqa: E731
+    cutoff = now_utc() - timedelta(days=MAX_AGE_DAYS)
+
+    prev = {}
+    if os.path.exists(OUT):
+        try:
+            prev = json.load(open(OUT, encoding="utf-8"))
+        except ValueError:
+            prev = {}
+    prev_items = {}
+    for it in prev.get("items", []):
+        prev_items.setdefault(it.get("source_id"), []).append(it)
+
+    items, status = [], []
+    for src in cfg["sources"]:
+        if src.get("enabled") is False:
+            continue
+        try:
+            got = fetch_youtube(src) if src["type"] == "youtube" else fetch_podcast(src)
+            ok = True
+        except Exception as ex:  # noqa: BLE001
+            log(f"VIRHE {src['id']}: {ex}")
+            status.append({"id": src["id"], "ok": False, "error": str(ex)[:200]})
+            items.extend(prev_items.get(src["id"], []))  # pidä edelliset jaksot näkyvissä
+            continue
+        inc = src.get("include")
+        stems = sets.get(inc, inc) if inc else None
+        exc = src.get("exclude") or []
+        sel = []
+        for it in got:
+            if it["published"] and it["published"] < cutoff:
+                continue
+            text = it["title"] + " " + it["desc"]
+            if stems and not keyword_match(text, stems):
+                continue
+            if exc and keyword_match(text, exc):
+                continue
+            it.update({"source": src["name"], "source_id": src["id"], "lang": src["lang"]})
+            sel.append(it)
+        sel.sort(key=lambda x: x["published"] or cutoff, reverse=True)
+        sel = sel[: src.get("max_items", DEFAULT_MAX_ITEMS) + 6]  # varaa kestosuodatukselle
+        for it in sel:
+            it["_min"] = src.get("min_minutes")
+            it["_max"] = src.get("max_items", DEFAULT_MAX_ITEMS)
+        items.extend(sel)
+        status.append({"id": src["id"], "ok": ok, "count": len(sel)})
+        log(f"{src['id']}: {len(sel)}")
+
+    # YouTube-kestot ja -suodatus API-avaimella
+    if key:
+        vids = [i["media"] for i in items if i["kind"] == "video" and i.get("duration") is None]
+        try:
+            det = yt_video_details(vids, key) if vids else {}
+            for i in items:
+                if i["kind"] == "video" and i["media"] in det:
+                    i["duration"] = det[i["media"]]["duration"]
+                    if det[i["media"]]["live"]:
+                        i["_drop"] = True
+        except Exception as ex:  # noqa: BLE001
+            log(f"Kestojen haku epäonnistui: {ex}")
+    final, per_src = [], {}
+    for i in items:
+        if i.pop("_drop", False):
+            continue
+        mn, mx = i.pop("_min", None), i.pop("_max", DEFAULT_MAX_ITEMS)
+        if mn and i.get("duration") is not None and i["duration"] < mn * 60:
+            continue
+        if i.get("duration") is not None and i["kind"] == "video" and i["duration"] < 70:
+            continue  # Shorts
+        n = per_src.get(i["source_id"], 0)
+        if n >= mx:
+            continue
+        per_src[i["source_id"]] = n + 1
+        final.append(i)
+
+    # Löydöt joka N tunti, muuten pidetään edelliset
+    dcfg = cfg.get("discover", {})
+    disc, cut = prev.get("discover", []), prev.get("discover_cut", [])
+    disc_at = prev.get("discover_at")
+    due = not disc_at or (now_utc() - parse_date(disc_at)) >= timedelta(hours=dcfg.get("every_hours", 4) - 0.2)
+    if key and dcfg.get("queries") and due:
+        followed = {s.get("channel_id") for s in cfg["sources"] if s.get("type") == "youtube"}
+        try:
+            d_items, cut = discover(dcfg, followed, key, log)
+            disc = [{**x, "published": iso(x["published"])} for x in d_items]
+            disc_at = iso(now_utc())
+            log(f"Löydöt: {len(disc)} ehdotusta, {len(cut)} karsittu")
+        except Exception as ex:  # noqa: BLE001
+            log(f"Löydöt epäonnistui: {ex}")
+
+    for i in final:
+        if isinstance(i.get("published"), datetime):
+            i["published"] = iso(i["published"])
+    final.sort(key=lambda x: x.get("published") or "", reverse=True)
+
+    out = {
+        "generated_at": iso(now_utc()),
+        "items": final,
+        "discover": disc,
+        "discover_cut": cut[:30],
+        "discover_cut_count": len(cut),
+        "discover_at": disc_at,
+        "status": status,
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, OUT)
+    log(f"Valmis: {len(final)} jaksoa, {len(disc)} löytöä")
+
+
+if __name__ == "__main__":
+    main()

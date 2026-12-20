@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tikkeri</title>
+<meta name="theme-color" content="#16130F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#16130F;--card:#1F1B16;--line:#2E2923;--line2:#3A342C;--text:#EDE7DB;--hi:#F7F2E8;--muted:#B3AA9A;--dim:#8F8676;--acc:#F2B544;--acc2:#D9A441}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 20px 140px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700;letter-spacing:-.02em;color:var(--hi)}
+.sub{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.pill{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.pill.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--line2);color:var(--hi);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.pill.on .badge{background:rgba(22,19,15,.18);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
+.chip{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:14px;font-weight:500}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.lbl{font-size:13px;color:var(--muted)}
+.grow{flex-grow:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.card{position:relative;text-align:left;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+.card.playing{border-color:var(--acc)}
+.card.done{opacity:.55}
+.tile{position:relative;aspect-ratio:16/9;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.tile img.sq{left:50%;right:auto;width:auto;aspect-ratio:1/1;transform:translateX(-50%);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.ini{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;color:var(--bg);letter-spacing:-.02em}
+.tag{position:absolute;background:rgba(22,19,15,.85);color:var(--hi);font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
+.tag.k{left:10px;top:10px}.tag.d{right:10px;bottom:10px;font-weight:500}
+.tag.new{right:10px;top:10px;background:var(--acc);color:var(--bg);font-weight:700}
+.tag.ok{left:10px;bottom:10px}
+.meta{padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.src{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--acc2)}
+.ttl{font-size:15px;font-weight:600;line-height:1.35;color:var(--hi)}
+.age{font-size:13px;color:var(--muted)}
+.note{margin:0;font-size:13px;color:var(--dim)}
+.empty{padding:40px 0;text-align:center;color:var(--muted)}
+/* Löydöt */
+.box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.ichip{font-size:13px;color:var(--text);background:#2A241C;border:1px solid var(--line2);padding:6px 10px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px}
+.row.playing{border-color:var(--acc)}
+.rowmain{flex:999 1 420px;min-width:0;display:flex;align-items:center;gap:16px;background:transparent;border:0;padding:0;text-align:left}
+.rthumb{position:relative;flex-shrink:0;width:160px;height:90px;border-radius:10px;overflow:hidden;background:#2A241C}
+.rthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rtxt{min-width:0;display:flex;flex-direction:column;gap:5px}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:14px;font-weight:500}
+.btn.acc{border-color:var(--acc);color:var(--acc);font-weight:600}
+.btn.acc.on{background:var(--acc);color:var(--bg)}
+.cutrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#1B1813;font-size:14px;color:var(--muted)}
+.why{font-size:12px;font-weight:600;color:#F2A07A;background:#2A1E18;padding:3px 8px;border-radius:6px}
+/* Soitin */
+.player{position:fixed;left:0;right:0;bottom:0;background:#0F0D0A;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.pin{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.pimg{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--line);flex-shrink:0}
+.pmid{flex:999 1 240px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ptitle{font-size:15px;font-weight:600;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.track{flex-grow:1;height:20px;display:flex;align-items:center;cursor:pointer}
+.track>div{width:100%;height:4px;border-radius:2px;background:var(--line)}
+.track>div>div{height:4px;border-radius:2px;background:var(--acc);width:0}
+.pbtns{display:flex;gap:8px;align-items:center}
+.cbtn{width:44px;height:44px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:13px;font-weight:600}
+.play{width:52px;height:52px;border-radius:999px;border:0;background:var(--acc);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.spd{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+/* Video */
+.vmodal{position:fixed;inset:0;background:rgba(10,8,6,.88);z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+.vmodal.open{display:flex}
+.vbox{width:min(1100px,100%);display:flex;flex-direction:column;gap:12px}
+.vframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media (max-width:600px){h1{font-size:32px}.grid{grid-template-columns:1fr;gap:10px}.card{flex-direction:row;align-items:stretch}.tile{width:132px;flex-shrink:0;aspect-ratio:auto;min-height:84px}.ini{font-size:22px}.tag{font-size:11px;padding:2px 6px}.tag.k{display:none}.tag.new{top:6px;right:6px}.tag.d{right:6px;bottom:6px}.tag.ok{left:6px;bottom:auto;top:6px}.meta{padding:10px 12px;gap:4px;min-width:0}.ttl{font-size:14px}.rthumb{width:120px;height:68px}.pimg{width:44px;height:44px}.wrap{padding-bottom:170px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="brand">Tikkeri</h1>
+      <p class="sub" id="sub">Ladataan…</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="pill" data-tab="fi" role="tab">Suomi</button>
+      <button class="pill" data-tab="en" role="tab">English</button>
+      <button class="pill" data-tab="lo" role="tab">Löydöt <span class="badge" id="loBadge">0</span></button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div class="player" id="player" hidden>
+  <div class="pin">
+    <img class="pimg" id="pImg" alt="" onerror="this.style.visibility='hidden'">
+    <div class="pmid">
+      <span class="ptitle" id="pTitle"></span>
+      <div class="prog"><span id="pCur">0:00</span><div class="track" id="pTrack"><div><div id="pFill"></div></div></div><span id="pDur">0:00</span></div>
+    </div>
+    <div class="pbtns">
+      <button class="cbtn" id="pBack" aria-label="15 sekuntia taaksepäin">−15</button>
+      <button class="play" id="pPlay" aria-label="Toista"></button>
+      <button class="cbtn" id="pFwd" aria-label="30 sekuntia eteenpäin">+30</button>
+      <button class="spd" id="pSpd" aria-label="Toistonopeus">1×</button>
+    </div>
+  </div>
+</div>
+<audio id="audio" preload="none"></audio>
+
+<div class="vmodal" id="vmodal" role="dialog" aria-modal="true" aria-label="Video">
+  <div class="vbox">
+    <div class="vhead">
+      <span class="ttl" id="vTitle"></span>
+      <div style="display:flex;gap:8px">
+        <a class="btn" id="vOpen" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">YouTube</a>
+        <button class="btn" id="vClose">Sulje</button>
+      </div>
+    </div>
+    <div class="vframe" id="vFrame"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const ICON_PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICON_PAUSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const COLORS = ['#F2B544','#7FC8A9','#E58F65','#9DB7F5','#D7A6E8','#F4D58D','#86D0E8','#B8D98A','#F0B9A0','#E5A3A3'];
+const $ = id => document.getElementById(id);
+
+// ---- tallennus (selaimen localStorage, toimii myös ilman) ----
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('tk_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('tk_' + k, JSON.stringify(v)); } catch {} }
+};
+const S = {
+  tab: store.get('tab', 'fi'), kind: store.get('kind', 'all'),
+  done: store.get('done', {}), pos: store.get('pos', {}),
+  followed: store.get('followed', {}), blocked: store.get('blocked', {}),
+  speed: store.get('speed', 1), showCut: false, playing: null, data: null
+};
+const lastVisit = store.get('lastVisit', null);
+setTimeout(() => store.set('lastVisit', new Date().toISOString()), 15000);
+
+// ---- apurit ----
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '';
+const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const color = s => COLORS[hash(s) % COLORS.length];
+const initials = s => { const w = String(s || '?').split(/[\s·|]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); };
+function fmtDur(sec) {
+  if (sec == null || isNaN(sec)) return '';
+  sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  return h ? `${h} h ${m} min` : `${Math.max(m, 1)} min`;
+}
+function fmtClock(sec) {
+  if (!isFinite(sec)) return '0:00';
+  sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+}
+function ago(iso) {
+  if (!iso) return '';
+  const d = (Date.now() - new Date(iso)) / 1000;
+  if (d < 3600) return Math.max(1, Math.round(d / 60)) + ' min sitten';
+  if (d < 86400) return Math.round(d / 3600) + ' h sitten';
+  if (d < 172800) return 'eilen';
+  return Math.round(d / 86400) + ' pv sitten';
+}
+const isNew = it => lastVisit && it.published && it.published > lastVisit;
+
+// ---- data ----
+async function load() {
+  try {
+    const r = await fetch('data/feed.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    S.data = await r.json();
+  } catch (e) {
+    S.data = null;
+  }
+  render();
+}
+const allItems = () => (S.data?.items || []);
+const discItems = () => (S.data?.discover || []).filter(x => !S.blocked[x.channel_id]);
+function tabItems(tab) {
+  let list = allItems().filter(x => x.lang === tab);
+  if (tab === 'fi') {
+    const extra = discItems().filter(x => S.followed[x.channel_id]);
+    const ids = new Set(list.map(x => x.id));
+    list = list.concat(extra.filter(x => !ids.has(x.id)));
+    list.sort((a, b) => (b.published || '').localeCompare(a.published || ''));
+  }
+  return list;
+}
+const findItem = id => allItems().concat(S.data?.discover || []).find(x => x.id === id);
+
+// ---- piirto ----
+function tile(it) {
+  const img = safeUrl(it.image);
+  const pic = img ? `<img src="${esc(img)}" alt="" loading="lazy" class="${it.kind === 'audio' ? 'sq' : ''}" onerror="this.remove()">` : '';
+  return `<div class="tile" style="background:${color(it.source)}"><span class="ini">${esc(initials(it.source))}</span>${pic}`;
+}
+function card(it) {
+  const playing = S.playing === it.id, done = S.done[it.id];
+  return `<button class="card${playing ? ' playing' : ''}${done ? ' done' : ''}" data-play="${esc(it.id)}" aria-label="Toista: ${esc(it.title)}">
+    ${tile(it)}
+      <span class="tag k">${it.kind === 'audio' ? 'Podcast' : 'Video'}</span>
+      ${isNew(it) && !done ? '<span class="tag new">UUSI</span>' : ''}
+      ${done ? '<span class="tag ok">✓ Kuunneltu</span>' : ''}
+      ${it.duration ? `<span class="tag d">${fmtDur(it.duration)}</span>` : ''}
+    </div>
+    <div class="meta"><span class="src">${esc(it.source)}</span><span class="ttl">${esc(it.title)}</span><span class="age">${ago(it.published)}</span></div>
+  </button>`;
+}
+
+function renderMain(tab) {
+  const items = tabItems(tab).filter(x => S.kind === 'all' || x.kind === S.kind);
+  const kinds = [['all', 'Kaikki'], ['audio', 'Podcastit'], ['video', 'Videot']]
+    .map(([k, l]) => `<button class="chip${S.kind === k ? ' on' : ''}" data-kind="${k}">${l}</button>`).join('');
+  const failed = (S.data?.status || []).filter(s => !s.ok).length;
+  return `<div class="bar"><span class="lbl">Näytä</span>${kinds}<span class="grow"></span><span class="lbl">${items.length} jaksoa · uusimmat ensin</span></div>
+    ${items.length ? `<div class="grid">${items.map(card).join('')}</div>` : '<p class="empty">Ei jaksoja tällä suodatuksella.</p>'}
+    <p class="note">${tab === 'fi' ? 'Asiastudio ja Puheenaihe: vain talousaiheiset jaksot. ' : ''}${failed ? failed + ' lähdettä ei vastannut viimeisimmässä haussa, näytetään aiemmat jaksot.' : ''}</p>`;
+}
+
+function renderLo() {
+  const d = S.data || {};
+  if (!d.discover_at) {
+    return `<div class="box"><span class="ttl">Löydöt ei ole vielä käytössä</span>
+      <span class="age">Löydöt hakee uusia suomenkielisiä talousvideoita YouTuben hakurajapinnalla. Se tarvitsee ilmaisen YouTube API -avaimen, joka lisätään GitHubiin salaisuudeksi nimellä YT_API_KEY. Ohje on README-tiedostossa.</span></div>`;
+  }
+  const items = discItems();
+  const rows = items.map(it => {
+    const f = S.followed[it.channel_id];
+    const img = safeUrl(it.image);
+    return `<div class="row${S.playing === it.id ? ' playing' : ''}">
+      <button class="rowmain" data-play="${esc(it.id)}" aria-label="Toista: ${esc(it.title)}">
+        <span class="rthumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.duration ? `<span class="tag d" style="right:6px;bottom:6px">${fmtDur(it.duration)}</span>` : ''}</span>
+        <span class="rtxt">
+          <span class="src">${esc(it.source)}${it.subs != null ? ' · ' + Number(it.subs).toLocaleString('fi-FI') + ' tilaajaa' : ''}</span>
+          <span class="ttl" style="font-size:16px">${esc(it.title)}</span>
+          <span class="age" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${ago(it.published)}<span class="ichip" style="font-size:12px;padding:2px 8px">osuma: ${esc(it.hit)}</span></span>
+        </span>
+      </button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn acc${f ? ' on' : ''}" data-follow="${esc(it.channel_id)}">${f ? '✓ Seurannassa' : '+ Seuraa kanavaa'}</button>
+        <button class="btn" data-block="${esc(it.channel_id)}">Estä kanava</button>
+      </div></div>`;
+  }).join('');
+  const nb = Object.keys(S.blocked).length;
+  const cut = d.discover_cut || [];
+  return `<div style="display:flex;flex-direction:column;gap:20px">
+    <div class="box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+        <span class="ttl">Uusia suomenkielisiä talousvideoita seuraamiesi kanavien ulkopuolelta</span>
+        <span class="lbl">Haettu ${ago(d.discover_at)} · ${items.length} ehdotusta · ${d.discover_cut_count || 0} karsittu</span>
+      </div>
+      <div class="chips"><span class="ichip">Ei Shortseja</span><span class="ichip">Vähintään 8 min</span><span class="ichip">Kanavalla ≥ 1 000 tilaajaa</span><span class="ichip">Estosanalista</span><span class="ichip">Vain suomi</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">${rows || '<p class="empty">Ei uusia ehdotuksia juuri nyt.</p>'}
+      ${nb ? `<div class="lbl" style="display:flex;align-items:center;gap:12px">Estetty ${nb} ${nb === 1 ? 'kanava' : 'kanavaa'} <button class="chip" data-unblock style="color:var(--acc)">Kumoa</button></div>` : ''}
+    </div>
+    ${cut.length ? `<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px">
+      <button class="chip" data-togglecut style="align-self:flex-start">${S.showCut ? 'Piilota karsitut' : `Näytä karsitut (${d.discover_cut_count || cut.length})`}</button>
+      ${S.showCut ? cut.map(c => `<div class="cutrow"><span>${esc(c.title)} <span style="color:var(--dim)">· ${esc(c.channel)}</span></span><span class="why">${esc(c.why)}</span></div>`).join('') : ''}
+    </div>` : ''}
+    <p class="note">Seuratut kanavat näkyvät Suomi-välilehdellä tällä laitteella. Pysyvästi kanavan saa lisäämällä sen sources.json-tiedostoon.</p>
+  </div>`;
+}
+
+function render() {
+  document.querySelectorAll('[data-tab]').forEach(b => {
+    const on = b.dataset.tab === S.tab;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
+  });
+  $('brand').textContent = S.tab === 'en' ? 'Ticker' : 'Tikkeri';
+  $('loBadge').textContent = discItems().length;
+  if (!S.data) {
+    $('sub').textContent = 'Dataa ei saatu ladattua.';
+    $('main').innerHTML = '<p class="empty">Syötettä ei löytynyt. Jos sivu on juuri pystytetty, aja GitHubissa Actions → Päivitä syötteet → Run workflow.</p>';
+    return;
+  }
+  const g = new Date(S.data.generated_at);
+  const nNew = allItems().filter(x => isNew(x) && !S.done[x.id]).length;
+  $('sub').textContent = `Päivittyy tunnin välein · päivitetty ${g.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })}` +
+    (lastVisit ? ` · ${nNew} uutta viime käynnin jälkeen` : '');
+  $('main').innerHTML = S.tab === 'lo' ? renderLo() : renderMain(S.tab);
+}
+
+// ---- tapahtumat ----
+document.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.tab) { S.tab = t.dataset.tab; store.set('tab', S.tab); render(); }
+  else if (t.dataset.kind) { S.kind = t.dataset.kind; store.set('kind', S.kind); render(); }
+  else if (t.dataset.play) play(t.dataset.play);
+  else if (t.dataset.follow) { const c = t.dataset.follow; S.followed[c] ? delete S.followed[c] : (S.followed[c] = 1); store.set('followed', S.followed); render(); }
+  else if (t.dataset.block) { S.blocked[t.dataset.block] = 1; delete S.followed[t.dataset.block]; store.set('blocked', S.blocked); store.set('followed', S.followed); render(); }
+  else if ('unblock' in t.dataset) { S.blocked = {}; store.set('blocked', S.blocked); render(); }
+  else if ('togglecut' in t.dataset) { S.showCut = !S.showCut; render(); }
+});
+
+// ---- soitin ----
+const audio = $('audio');
+let saveTick = 0;
+function markDone(id) { if (!S.done[id]) { S.done[id] = 1; store.set('done', S.done); render(); } }
+function play(id) {
+  const it = findItem(id);
+  if (!it) return;
+  if (it.kind === 'video') return openVideo(it);
+  if (S.playing === id) { audio.paused ? audio.play() : audio.pause(); return; }
+  savePos();
+  S.playing = id;
+  audio.src = it.media;
+  audio.playbackRate = S.speed;
+  const start = S.pos[id] || 0;
+  audio.addEventListener('loadedmetadata', () => { if (start && start < audio.duration - 5) audio.currentTime = start; }, { once: true });
+  audio.play().catch(() => {});
+  $('player').hidden = false;
+  $('pTitle').textContent = it.title;
+  $('pImg').style.visibility = ''; $('pImg').src = safeUrl(it.image) || 'icon.svg';
+  $('pDur').textContent = it.duration ? fmtClock(it.duration) : '0:00';
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.source, album: 'Tikkeri',
+      artwork: safeUrl(it.image) ? [{ src: it.image, sizes: '512x512' }] : [] });
+  }
+  render();
+}
+function savePos() {
+  if (S.playing && audio.currentTime > 5) { S.pos[S.playing] = Math.floor(audio.currentTime); store.set('pos', S.pos); }
+}
+audio.addEventListener('play', () => { $('pPlay').innerHTML = ICON_PAUSE; $('pPlay').setAttribute('aria-label', 'Tauko'); });
+audio.addEventListener('pause', () => { $('pPlay').innerHTML = ICON_PLAY; $('pPlay').setAttribute('aria-label', 'Toista'); savePos(); });
+audio.addEventListener('timeupdate', () => {
+  const d = audio.duration, c = audio.currentTime;
+  $('pCur').textContent = fmtClock(c);
+  if (isFinite(d)) { $('pDur').textContent = fmtClock(d); $('pFill').style.width = (c / d * 100) + '%'; if (c / d > 0.95) markDone(S.playing); }
+  if (++saveTick % 20 === 0) savePos();
+});
+audio.addEventListener('ended', () => { markDone(S.playing); delete S.pos[S.playing]; store.set('pos', S.pos); });
+const skip = s => { audio.currentTime = Math.max(0, Math.min((audio.duration || 1e9) - 1, audio.currentTime + s)); };
+$('pPlay').innerHTML = ICON_PLAY;
+$('pPlay').onclick = () => audio.paused ? audio.play() : audio.pause();
+$('pBack').onclick = () => skip(-15);
+$('pFwd').onclick = () => skip(30);
+const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+const showSpeed = () => { $('pSpd').textContent = String(S.speed).replace('.', ',') + '×'; };
+$('pSpd').onclick = () => { S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]; audio.playbackRate = S.speed; store.set('speed', S.speed); showSpeed(); };
+showSpeed();
+$('pTrack').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); if (isFinite(audio.duration)) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; };
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('play', () => audio.play());
+  navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+  navigator.mediaSession.setActionHandler('seekbackward', () => skip(-15));
+  navigator.mediaSession.setActionHandler('seekforward', () => skip(30));
+}
+window.addEventListener('pagehide', savePos);
+
+// ---- video ----
+function openVideo(it) {
+  if (!audio.paused) audio.pause();
+  const id = String(it.media).replace(/[^\w-]/g, '');
+  $('vTitle').textContent = it.title;
+  $('vOpen').href = 'https://www.youtube.com/watch?v=' + id;
+  $('vFrame').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="${esc(it.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  $('vmodal').classList.add('open');
+  markDone(it.id);
+  $('vClose').focus();
+}
+function closeVideo() { $('vmodal').classList.remove('open'); $('vFrame').innerHTML = ''; }
+$('vClose').onclick = closeVideo;
+$('vmodal').addEventListener('click', e => { if (e.target.id === 'vmodal') closeVideo(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('vmodal').classList.contains('open')) closeVideo(); });
+
+load();
+setInterval(load, 15 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
