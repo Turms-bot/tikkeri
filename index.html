@@ -48,6 +48,11 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .ttl{font-size:15px;font-weight:600;line-height:1.35;color:var(--hi)}
 .age{font-size:13px;color:var(--muted)}
 .note{margin:0;font-size:13px;color:var(--dim)}
+.tip{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted);background:#1F1B16;border:1px solid var(--line);border-radius:8px;padding:5px 6px 5px 10px}
+.tip[hidden]{display:none}
+.tip a{font-weight:600}
+.tip button{border:0;background:transparent;color:var(--dim);font-size:16px;line-height:1;width:28px;height:28px;border-radius:6px}
+.more{align-self:center;min-height:48px;padding:0 28px;border-radius:999px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-size:15px;font-weight:600}
 .empty{padding:40px 0;text-align:center;color:var(--muted)}
 /* Löydöt */
 .box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
@@ -94,6 +99,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
     <div>
       <h1 id="brand">Tikkeri</h1>
       <p class="sub" id="sub">Ladataan…</p>
+      <p class="tip" id="tip" hidden>Mainokset ärsyttävät? <a href="https://brave.com/download/" target="_blank" rel="noopener">Brave-selain</a> estää ne, myös YouTube-videoista. <button id="tipClose" aria-label="Piilota vinkki">×</button></p>
     </div>
     <div class="tabs" role="tablist">
       <button class="pill" data-tab="fi" role="tab">Suomi</button>
@@ -151,7 +157,7 @@ const S = {
   tab: store.get('tab', 'fi'), kind: store.get('kind', 'all'),
   done: store.get('done', {}), pos: store.get('pos', {}),
   followed: store.get('followed', {}), blocked: store.get('blocked', {}),
-  speed: store.get('speed', 1), showCut: false, playing: null, data: null
+  speed: store.get('speed', 1), showCut: false, limit: 20, playing: null, data: null
 };
 const lastVisit = store.get('lastVisit', null);
 setTimeout(() => store.set('lastVisit', new Date().toISOString()), 15000);
@@ -228,11 +234,13 @@ function card(it) {
 
 function renderMain(tab) {
   const items = tabItems(tab).filter(x => S.kind === 'all' || x.kind === S.kind);
+  const shown = items.slice(0, S.limit);
   const kinds = [['all', 'Kaikki'], ['audio', 'Podcastit'], ['video', 'Videot']]
     .map(([k, l]) => `<button class="chip${S.kind === k ? ' on' : ''}" data-kind="${k}">${l}</button>`).join('');
   const failed = (S.data?.status || []).filter(s => !s.ok).length;
-  return `<div class="bar"><span class="lbl">Näytä</span>${kinds}<span class="grow"></span><span class="lbl">${items.length} jaksoa · uusimmat ensin</span></div>
-    ${items.length ? `<div class="grid">${items.map(card).join('')}</div>` : '<p class="empty">Ei jaksoja tällä suodatuksella.</p>'}
+  return `<div class="bar"><span class="lbl">Näytä</span>${kinds}<span class="grow"></span><span class="lbl">${shown.length} / ${items.length} jaksoa · uusimmat ensin</span></div>
+    ${items.length ? `<div class="grid">${shown.map(card).join('')}</div>` : '<p class="empty">Ei jaksoja tällä suodatuksella.</p>'}
+    ${items.length > shown.length ? `<button class="more" data-more>Lataa lisää (${Math.min(20, items.length - shown.length)} / ${items.length - shown.length})</button>` : ''}
     <p class="note">${tab === 'fi' ? 'Asiastudio ja Puheenaihe: vain talousaiheiset jaksot. ' : ''}${failed ? failed + ' lähdettä ei vastannut viimeisimmässä haussa, näytetään aiemmat jaksot.' : ''}</p>`;
 }
 
@@ -304,8 +312,10 @@ function render() {
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
-  if (t.dataset.tab) { S.tab = t.dataset.tab; store.set('tab', S.tab); render(); }
-  else if (t.dataset.kind) { S.kind = t.dataset.kind; store.set('kind', S.kind); render(); }
+  if (t.dataset.tab) { S.tab = t.dataset.tab; S.limit = 20; store.set('tab', S.tab); render(); }
+  else if (t.dataset.kind) { S.kind = t.dataset.kind; S.limit = 20; store.set('kind', S.kind); render(); }
+  else if ('more' in t.dataset) { S.limit += 20; render(); }
+  else if (t.id === 'tipClose') { $('tip').hidden = true; store.set('tipHidden', true); }
   else if (t.dataset.play) play(t.dataset.play);
   else if (t.dataset.follow) { const c = t.dataset.follow; S.followed[c] ? delete S.followed[c] : (S.followed[c] = 1); store.set('followed', S.followed); render(); }
   else if (t.dataset.block) { S.blocked[t.dataset.block] = 1; delete S.followed[t.dataset.block]; store.set('blocked', S.blocked); store.set('followed', S.followed); render(); }
@@ -385,6 +395,7 @@ $('vClose').onclick = closeVideo;
 $('vmodal').addEventListener('click', e => { if (e.target.id === 'vmodal') closeVideo(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('vmodal').classList.contains('open')) closeVideo(); });
 
+if (!store.get('tipHidden', false)) $('tip').hidden = false;
 load();
 setInterval(load, 15 * 60 * 1000);
 })();
