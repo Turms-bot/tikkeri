@@ -1,5 +1,5 @@
 {
-  "_ohje": "Lähteet. type: youtube (channel_id) tai podcast (rss). lang: fi/en. include = sanalistan nimi tai lista: vain jaksot joiden otsikossa tai kuvauksessa on jokin näistä sanan alkuosista (kuvauksen vakioteksti ohitetaan). title_include = otsikossa pitää olla jokin näistä. category: auto (oletus), yleinen tai yhtio. min_minutes toimii YouTubessa vain kun YT_API_KEY on asetettu. enabled:false piilottaa lähteen.",
+  "_ohje": "Lähteet. type: youtube (channel_id) tai podcast (rss). lang: fi/en. include = sanalistan nimi tai lista: vain jaksot joiden otsikossa tai kuvauksessa on jokin näistä sanan alkuosista (kuvauksen vakioteksti ohitetaan). match: title = sanalistaa verrataan vain otsikkoon. title_include = otsikossa pitää olla jokin näistä. category: auto (oletus), yleinen tai yhtio. min_minutes toimii YouTubessa vain kun YT_API_KEY on asetettu. enabled:false piilottaa lähteen.",
   "keyword_sets": {
     "talous_fi": [
       "talou",
@@ -77,14 +77,7 @@
       "fed ",
       "resessio",
       "taantum",
-      "bkt",
-      "yrittäj",
-      "vero",
-      "verot",
-      "verotu",
-      "budjet",
-      "velka",
-      "valtionvel"
+      "bkt"
     ]
   },
   "sources": [
@@ -98,7 +91,7 @@
     {"id": "rahapodi", "name": "Rahapodi · Nordnet", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/91fdcc94/podcast/rss", "category": "yleinen"},
     {"id": "viisas-raha", "name": "Viisas Raha", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fda52208/podcast/rss", "category": "yleinen"},
     {"id": "asiastudio", "name": "Asiastudio", "lang": "fi", "type": "youtube", "channel_id": "UC8ZjfpqmtJ4jr-wqwZwHTsA", "include": "sijoitus_fi", "category": "yleinen"},
-    {"id": "puheenaihe", "name": "Puheenaihe", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/91bd59c/podcast/rss", "include": "sijoitus_fi", "category": "yleinen"},
+    {"id": "puheenaihe", "name": "Puheenaihe", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/91bd59c/podcast/rss", "include": "sijoitus_fi", "category": "yleinen", "match": "title"},
     {"id": "sijoituskasti", "name": "Sijoituskästi", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/29b70290/podcast/rss", "enabled": true, "include": "sijoitus_fi"},
     {"id": "vain-talouselamaa", "name": "Vain Talouselämää", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/10b88e6fc/podcast/rss", "enabled": false},
     {"id": "karon-grilli", "name": "Karon Grilli", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/ebce1a44/podcast/rss"},
