@@ -119,6 +119,9 @@ C = [
     ("HKFoods", r"HKFoods|HKScan"),
     ("Ilkka", r"Ilkka Oyj|Ilkka-Yhtymä"),
     ("Kalliola", r"Kalliola"),
+    ("Asuntosalkku", r"Asuntosalku|Asuntosalkku(?! Kasvussa)"),
+    ("Ovaro", r"Ovaro"),
+    ("Investors House", r"Investors House"),
     # Ulkomaiset suuryhtiöt
     ("Nvidia", r"Nvidia|NVIDIA"),
     ("Apple", r"Apple"),

@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -49,10 +50,20 @@ def now_utc():
     return datetime.now(timezone.utc)
 
 
-def get(url, timeout=25):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def get(url, timeout=25, tries=3):
+    """Hakee URLin; yrittää uudelleen tilapäisissä virheissä (429/5xx, aikakatkaisu)."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "fi,en;q=0.8"})
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as ex:
+            if ex.code not in (429, 500, 502, 503, 504) or n == tries - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if n == tries - 1:
+                raise
+        time.sleep(3 * (n + 1))
 
 
 def get_json(url):
@@ -194,6 +205,31 @@ def fetch_podcast(src):
 
 
 # ---------- YouTube ----------
+
+def fetch_youtube_api(src, key):
+    """Kanavan uusimmat videot YouTube Data API:lla (1 kiintiöyksikkö). Ei esty kuten RSS."""
+    pl = "UU" + src["channel_id"][2:]
+    q = urllib.parse.urlencode({"part": "snippet", "playlistId": pl, "maxResults": 20, "key": key})
+    data = get_json(YT_API + "playlistItems?" + q)
+    items = []
+    for r in data.get("items", []):
+        sn = r.get("snippet", {})
+        vid = sn.get("resourceId", {}).get("videoId")
+        if not vid or sn.get("title") in ("Private video", "Deleted video"):
+            continue
+        th = sn.get("thumbnails", {})
+        desc = sn.get("description") or ""
+        items.append({
+            "id": "yt:" + vid, "kind": "video",
+            "title": clean_text(sn.get("title"), 200),
+            "url": "https://www.youtube.com/watch?v=" + vid, "media": vid,
+            "image": (th.get("high") or th.get("medium") or th.get("default") or {}).get("url")
+                     or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            "published": parse_date(sn.get("publishedAt")), "duration": None,
+            "desc": clean_text(desc), "desc_raw": raw_text(desc.replace("\n", "<br>")),
+        })
+    return items
+
 
 def fetch_youtube(src):
     url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + src["channel_id"]
@@ -382,12 +418,31 @@ def main():
         if src.get("enabled") is False:
             continue
         try:
-            got = fetch_youtube(src) if src["type"] == "youtube" else fetch_podcast(src)
+            if src["type"] == "youtube":
+                got = None
+                if key:
+                    try:
+                        got = fetch_youtube_api(src, key)
+                    except Exception as ex:  # noqa: BLE001
+                        log(f"  API epäonnistui {src['id']}: {ex}, kokeillaan RSS:ää")
+                if got is None:
+                    got = fetch_youtube(src)
+            else:
+                got = fetch_podcast(src)
             ok = True
         except Exception as ex:  # noqa: BLE001
             log(f"VIRHE {src['id']}: {ex}")
             status.append({"id": src["id"], "ok": False, "error": str(ex)[:200]})
-            items.extend(prev_items.get(src["id"], []))  # pidä edelliset jaksot näkyvissä
+            # pidä edelliset jaksot näkyvissä, mutta luokittele ja suodata ne nykyisillä säännöillä
+            inc = src.get("include")
+            stems = sets.get(inc, inc) if isinstance(inc, str) else inc
+            for it in prev_items.get(src["id"], []):
+                text = it["title"] if src.get("match") == "title" else it["title"] + " " + it.get("desc", "")
+                if stems and not keyword_match(text, stems):
+                    continue
+                it["cat"], it["companies"] = classify(it["title"], "", src.get("category"))
+                it["source"] = src["name"]
+                items.append(it)
             continue
         inc = src.get("include")
         stems = sets.get(inc, inc) if isinstance(inc, str) else inc
@@ -399,7 +454,7 @@ def main():
             raw = it.pop("desc_raw", "")
             if it["published"] and it["published"] < cutoff:
                 continue
-            text = it["title"] + "\n" + raw
+            text = it["title"] if src.get("match") == "title" else it["title"] + "\n" + raw
             if tinc and not any(w in it["title"].lower() for w in tinc):
                 continue
             if stems and not keyword_match(text, stems):
