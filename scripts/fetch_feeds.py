@@ -27,7 +27,7 @@ _CO_RE = [(n, re.compile(r"(?<![\wÅÄÖåäö])(?:" + rx + ")")) for n, rx in C
 _CO_HINT = re.compile(
     r"(?i)\bQ[1-4]\b|osavuosi|tulosraport|tuloskatsaus|tulosjulkist|\btulos(?:\b|ta\b|ten)|toimitusjohtaj|\bCEO\b|\bCFO\b|"
     r"\bCMD\b|pääomamarkkinapäiv|sijoittajatapaami|yhtiöesittely|yhtiökatsaus|osakeanti|listautu|\bIPO\b|"
-    r"analyysi|\bosake\b|osakkeen\b|osakkeesta\b|arvonmääritys|\bostaa\b|\bostan\b|ostosuositus|tavoitehinta|sijoituskohteena|arvostus")
+    r"analyysi|\bosake\b|osakkeen\b|osakkeesta\b|arvonmääritys|\bostaa\b|\bostan\b|ostosuositus|tavoitehinta|sijoituskohteena|arvostus|omistajille|osakkeenomistaj|yritysosto|ostotarjou")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "sources.json")
@@ -452,7 +452,8 @@ def main():
         sel = []
         for it in got:
             raw = it.pop("desc_raw", "")
-            if it["published"] and it["published"] < cutoff:
+            src_cutoff = now_utc() - timedelta(days=src.get("max_age_days", MAX_AGE_DAYS))
+            if it["published"] and it["published"] < src_cutoff:
                 continue
             text = it["title"] if src.get("match") == "title" else it["title"] + "\n" + raw
             if tinc and not any(w in it["title"].lower() for w in tinc):
