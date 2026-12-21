@@ -1,5 +1,5 @@
 {
-  "_ohje": "Lähteet. type: youtube (channel_id) tai podcast (rss). lang: fi/en. include = sanalistan nimi tai lista: vain jaksot joiden otsikossa tai kuvauksessa on jokin näistä sanan alkuosista (kuvauksen vakioteksti ohitetaan). match: title = sanalistaa verrataan vain otsikkoon. title_include = otsikossa pitää olla jokin näistä. category: auto (oletus), yleinen tai yhtio. min_minutes toimii YouTubessa vain kun YT_API_KEY on asetettu. enabled:false piilottaa lähteen.",
+  "_ohje": "Lähteet. type: youtube (channel_id) tai podcast (rss). lang: fi/en. include = sanalistan nimi tai lista: vain jaksot joiden otsikossa tai kuvauksessa on jokin näistä sanan alkuosista (kuvauksen vakioteksti ohitetaan). match: title = sanalistaa verrataan vain otsikkoon. title_include = otsikossa pitää olla jokin näistä. category: auto (oletus), yleinen tai yhtio. min_minutes toimii YouTubessa vain kun YT_API_KEY on asetettu. max_age_days = kuinka vanhoja jaksoja näytetään (oletus 30). enabled:false piilottaa lähteen.",
   "keyword_sets": {
     "talous_fi": [
       "talou",
@@ -86,7 +86,7 @@
     {"id": "kvartti", "name": "Kvartti · Aristoi", "lang": "fi", "type": "youtube", "channel_id": "UCcursEdv0vHyvHckcyyKDqw", "category": "yleinen"},
     {"id": "inderes-tv", "name": "Inderes", "lang": "fi", "type": "youtube", "channel_id": "UCA8t6FufzhadZJZBXiYW8jQ", "max_items": 12, "min_minutes": 5},
     {"id": "inderes-podi", "name": "inderesPodi", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fa34fa1c/podcast/rss"},
-    {"id": "raharadio", "name": "Raharadio · Inderes", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fc3d0d90/podcast/rss"},
+    {"id": "raharadio", "name": "Raharadio · Inderes", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fc3d0d90/podcast/rss", "max_age_days": 90},
     {"id": "nordnet-yt", "name": "Nordnet Suomi", "lang": "fi", "type": "youtube", "channel_id": "UCcgHKsmue8JJGSRsBgcWhVg", "min_minutes": 5},
     {"id": "rahapodi", "name": "Rahapodi · Nordnet", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/91fdcc94/podcast/rss", "category": "yleinen"},
     {"id": "viisas-raha", "name": "Viisas Raha", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/fda52208/podcast/rss", "category": "yleinen"},
@@ -100,7 +100,7 @@
     {"id": "op-sijoittaminen", "name": "OP x Sijoittaminen", "lang": "fi", "type": "youtube", "channel_id": "UC-mr71PCY_i42g0B-pTQzSw", "min_minutes": 5},
     {"id": "op-porssipuhetta", "name": "OP · Pörssipuhetta", "lang": "fi", "type": "podcast", "rss": "https://feeds.transistor.fm/porssipuhetta", "enabled": false},
     {"id": "gap-up", "name": "Gap Up", "lang": "fi", "type": "podcast", "rss": "https://anchor.fm/s/11a532db4/podcast/rss"},
-    {"id": "osakepoimija", "name": "Osakepoimija", "lang": "fi", "type": "youtube", "channel_id": "UCGt6z7h9R9eisglf5Cqc--g"},
+    {"id": "osakepoimija", "name": "Osakepoimija", "lang": "fi", "type": "youtube", "channel_id": "UCGt6z7h9R9eisglf5Cqc--g", "max_age_days": 120},
     {"id": "sami-miettinen", "name": "Sami Miettinen", "lang": "fi", "type": "youtube", "channel_id": "UCRI34L9OtDJuZpaWicbNXzg", "include": "sijoitus_fi"},
     {"id": "ivan-puopolo", "name": "Ivan Puopolo", "lang": "fi", "type": "youtube", "channel_id": "UC3GHsIMD-Jw7FNVmbhKZdIw", "include": "sijoitus_fi"},
     {"id": "odd-lots", "name": "Bloomberg · Odd Lots", "lang": "en", "type": "podcast", "rss": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8a94442e-5a74-4fa2-8b8d-ae27003a8d6b/982f5071-765c-403d-969d-ae27003a8d83/podcast.rss"},
@@ -109,7 +109,7 @@
     {"id": "prof-g-markets", "name": "Prof G Markets", "lang": "en", "type": "podcast", "rss": "https://feeds.megaphone.fm/profgmarkets"},
     {"id": "macro-voices", "name": "Macro Voices", "lang": "en", "type": "podcast", "rss": "https://feed.podbean.com/macrovoices/feed.xml"},
     {"id": "patrick-boyle", "name": "Patrick Boyle", "lang": "en", "type": "youtube", "channel_id": "UCASM0cgfkJxQ1ICmRilfHLw"},
-    {"id": "ben-felix", "name": "Ben Felix", "lang": "en", "type": "youtube", "channel_id": "UCDXTQ8nWmx_EhZ2v-kp7QxA"},
+    {"id": "ben-felix", "name": "Ben Felix", "lang": "en", "type": "youtube", "channel_id": "UCDXTQ8nWmx_EhZ2v-kp7QxA", "max_age_days": 120},
     {"id": "the-compound", "name": "The Compound", "lang": "en", "type": "youtube", "channel_id": "UCBRpqrzuuqE8TZcWw75JSdw", "min_minutes": 10},
     {"id": "morningstar", "name": "Morningstar", "lang": "en", "type": "youtube", "channel_id": "UChub1tZZuWn9YYHJZZYTbMg", "min_minutes": 5}
   ],
