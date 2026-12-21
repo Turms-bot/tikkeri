@@ -18,6 +18,16 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from companies import C as COMPANIES  # noqa: E402
+
+_CO_RE = [(n, re.compile(r"(?<![\wÅÄÖåäö])(?:" + rx + ")")) for n, rx in COMPANIES]
+# Sanat, jotka viittaavat yksittäisen yhtiön käsittelyyn
+_CO_HINT = re.compile(
+    r"(?i)\bQ[1-4]\b|osavuosi|tulosraport|tuloskatsaus|tulosjulkist|\btulos(?:\b|ta\b|ten)|toimitusjohtaj|\bCEO\b|\bCFO\b|"
+    r"\bCMD\b|pääomamarkkinapäiv|sijoittajatapaami|yhtiöesittely|yhtiökatsaus|osakeanti|listautu|\bIPO\b|"
+    r"analyysi|\bosake\b|osakkeen\b|osakkeesta\b|arvonmääritys|\bostaa\b|\bostan\b|ostosuositus|tavoitehinta|sijoituskohteena|arvostus")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "sources.json")
 OUT = os.path.join(ROOT, "data", "feed.json")
@@ -56,6 +66,52 @@ def clean_text(s, limit=280):
     s = html.unescape(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= limit else s[: limit - 1].rstrip() + "…"
+
+
+def raw_text(s):
+    """Kuvaus rivinvaihdot säilyttäen (vakiotekstin tunnistusta varten)."""
+    if not s:
+        return ""
+    s = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</div>", "\n", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html.unescape(s)
+    lines = [re.sub(r"[ \t\u00a0]+", " ", ln).strip() for ln in s.split("\n")]
+    return "\n".join(ln for ln in lines if ln)
+
+
+def strip_boilerplate(items):
+    """Poistaa kuvauksista rivit, jotka toistuvat useimmissa saman lähteen jaksoissa
+    (esim. "Asiastudio – politiikka, talous ja yhteiskunta"), etteivät ne vaikuta suodatukseen."""
+    if len(items) < 3:
+        return
+    count = {}
+    for it in items:
+        for ln in set(it["desc_raw"].split("\n")):
+            count[ln] = count.get(ln, 0) + 1
+    common = {ln for ln, c in count.items() if c >= max(3, len(items) * 0.4)}
+    for it in items:
+        it["desc_raw"] = "\n".join(ln for ln in it["desc_raw"].split("\n") if ln not in common)
+
+
+def classify(title, desc, forced=None):
+    """Palauttaa (kategoria, yhtiöt). kategoria: 'yhtio' tai 'yleinen'."""
+    t = title or ""
+    found = []
+    for name, rx in _CO_RE:
+        m = rx.search(t)
+        if m and name not in found:
+            found.append((name, m.start()))
+    names = [n for n, _ in found]
+    if forced in ("yleinen", "yhtio"):
+        return forced, names[:3]
+    if not found or len(found) > 2:
+        return "yleinen", names[:3]
+    words_before = len(t[: min(p for _, p in found)].split())
+    if len(found) == 1 and words_before <= 2:
+        return "yhtio", names
+    if _CO_HINT.search(t):
+        return "yhtio", names
+    return "yleinen", names
 
 
 def parse_date(s):
@@ -119,7 +175,8 @@ def fetch_podcast(src):
         if enc is None or not enc.get("url"):
             continue
         img = it.find("itunes:image", NS)
-        desc = it.findtext("itunes:summary", namespaces=NS) or it.findtext("description") or ""
+        desc = (it.findtext("content:encoded", namespaces=NS) or it.findtext("description")
+                or it.findtext("itunes:summary", namespaces=NS) or "")
         guid = it.findtext("guid") or enc.get("url")
         items.append({
             "id": src["id"] + ":" + re.sub(r"\W+", "", guid)[-40:],
@@ -131,6 +188,7 @@ def fetch_podcast(src):
             "published": parse_date(it.findtext("pubDate")),
             "duration": parse_duration(it.findtext("itunes:duration", namespaces=NS)),
             "desc": clean_text(desc),
+            "desc_raw": raw_text(desc),
         })
     return items
 
@@ -162,6 +220,7 @@ def fetch_youtube(src):
             "published": parse_date(e.findtext("atom:published", namespaces=NS)),
             "duration": None,
             "desc": clean_text(desc),
+            "desc_raw": raw_text(desc),
         })
     return items
 
@@ -259,8 +318,40 @@ def discover(cfg, followed_channels, key, log):
             "published": parse_date(sn.get("publishedAt")), "duration": d.get("duration"),
             "desc": clean_text(sn.get("description")),
         })
+        keep[-1]["cat"], keep[-1]["companies"] = classify(title, "")
     keep.sort(key=lambda x: x["published"] or now_utc(), reverse=True)
     return keep, cut
+
+
+# ---------- Tuplat ----------
+
+def _norm_title(t):
+    t = t.lower()
+    t = t.split(" | ")[0]
+    t = re.sub(r"^(?:#\d+\s*|pilotti\s*[-–:]\s*)+", "", t)
+    return re.sub(r"[^\wåäö]+", "", t)
+
+
+def dedupe(items):
+    """Sama jakso sekä podcastina että YouTubessa -> pidetään podcast, video liitetään siihen."""
+    out = []
+    for it in sorted(items, key=lambda x: x["kind"] != "audio"):  # podcastit ensin
+        n = _norm_title(it["title"])
+        dup = None
+        if len(n) >= 15:
+            for o in out:
+                if o["lang"] != it["lang"]:
+                    continue
+                on = _norm_title(o["title"])
+                same = n == on or (min(len(n), len(on)) >= 20 and (n in on or on in n))
+                if same and abs((parse_date(o.get("published")) or now_utc()) - (parse_date(it.get("published")) or now_utc())) < timedelta(days=4):
+                    dup = o
+                    break
+        if dup is None:
+            out.append(it)
+        elif it["kind"] == "video" and dup["kind"] == "audio" and not dup.get("video"):
+            dup["video"] = it["media"]
+    return out
 
 
 # ---------- Pääohjelma ----------
@@ -299,18 +390,25 @@ def main():
             items.extend(prev_items.get(src["id"], []))  # pidä edelliset jaksot näkyvissä
             continue
         inc = src.get("include")
-        stems = sets.get(inc, inc) if inc else None
+        stems = sets.get(inc, inc) if isinstance(inc, str) else inc
         exc = src.get("exclude") or []
+        tinc = [w.lower() for w in src.get("title_include") or []]
+        strip_boilerplate(got)
         sel = []
         for it in got:
+            raw = it.pop("desc_raw", "")
             if it["published"] and it["published"] < cutoff:
                 continue
-            text = it["title"] + " " + it["desc"]
+            text = it["title"] + "\n" + raw
+            if tinc and not any(w in it["title"].lower() for w in tinc):
+                continue
             if stems and not keyword_match(text, stems):
                 continue
             if exc and keyword_match(text, exc):
                 continue
-            it.update({"source": src["name"], "source_id": src["id"], "lang": src["lang"]})
+            cat, cos = classify(it["title"], raw, src.get("category"))
+            it.update({"source": src["name"], "source_id": src["id"], "lang": src["lang"],
+                       "cat": cat, "companies": cos})
             sel.append(it)
         sel.sort(key=lambda x: x["published"] or cutoff, reverse=True)
         sel = sel[: src.get("max_items", DEFAULT_MAX_ITEMS) + 6]  # varaa kestosuodatukselle
@@ -366,6 +464,7 @@ def main():
     for i in final:
         if isinstance(i.get("published"), datetime):
             i["published"] = iso(i["published"])
+    final = dedupe(final)
     final.sort(key=lambda x: x.get("published") or "", reverse=True)
 
     out = {
