@@ -30,6 +30,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .chip{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:14px;font-weight:500}
 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 .lbl{font-size:13px;color:var(--muted)}
+#main{display:flex;flex-direction:column;gap:18px}
 .grow{flex-grow:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
 .card{position:relative;text-align:left;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
@@ -46,7 +47,8 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .meta{padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px}
 .src{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--acc2)}
 .ttl{font-size:15px;font-weight:600;line-height:1.35;color:var(--hi)}
-.age{font-size:13px;color:var(--muted)}
+.age{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.co{font-size:12px;font-weight:600;color:var(--text);background:#2A241C;border:1px solid var(--line2);padding:1px 7px;border-radius:6px}
 .note{margin:0;font-size:13px;color:var(--dim)}
 .tip{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted);background:#1F1B16;border:1px solid var(--line);border-radius:8px;padding:5px 6px 5px 10px}
 .tip[hidden]{display:none}
@@ -82,6 +84,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .pbtns{display:flex;gap:8px;align-items:center}
 .cbtn{width:44px;height:44px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:13px;font-weight:600}
 .play{width:52px;height:52px;border-radius:999px;border:0;background:var(--acc);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.spd[hidden]{display:none}
 .spd{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 /* Video */
 .vmodal{position:fixed;inset:0;background:rgba(10,8,6,.88);z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
@@ -102,7 +105,8 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <p class="tip" id="tip" hidden>Mainokset ärsyttävät? <a href="https://brave.com/download/" target="_blank" rel="noopener">Brave-selain</a> estää ne, myös YouTube-videoista. <button id="tipClose" aria-label="Piilota vinkki">×</button></p>
     </div>
     <div class="tabs" role="tablist">
-      <button class="pill" data-tab="fi" role="tab">Suomi</button>
+      <button class="pill" data-tab="talous" role="tab">Talous</button>
+      <button class="pill" data-tab="yhtio" role="tab">Yhtiöt</button>
       <button class="pill" data-tab="en" role="tab">English</button>
       <button class="pill" data-tab="lo" role="tab">Löydöt <span class="badge" id="loBadge">0</span></button>
     </div>
@@ -122,6 +126,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <button class="play" id="pPlay" aria-label="Toista"></button>
       <button class="cbtn" id="pFwd" aria-label="30 sekuntia eteenpäin">+30</button>
       <button class="spd" id="pSpd" aria-label="Toistonopeus">1×</button>
+      <button class="spd" id="pVid" hidden>Video</button>
     </div>
   </div>
 </div>
@@ -154,7 +159,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('tk_' + k, JSON.stringify(v)); } catch {} }
 };
 const S = {
-  tab: store.get('tab', 'fi'), kind: store.get('kind', 'all'),
+  tab: ({ fi: 'talous' })[store.get('tab', 'talous')] || store.get('tab', 'talous'), company: null, kind: store.get('kind', 'all'),
   done: store.get('done', {}), pos: store.get('pos', {}),
   followed: store.get('followed', {}), blocked: store.get('blocked', {}),
   speed: store.get('speed', 1), showCut: false, limit: 20, playing: null, data: null
@@ -201,15 +206,17 @@ async function load() {
 }
 const allItems = () => (S.data?.items || []);
 const discItems = () => (S.data?.discover || []).filter(x => !S.blocked[x.channel_id]);
+const catOf = x => x.cat === 'yhtio' ? 'yhtio' : 'talous';
 function tabItems(tab) {
-  let list = allItems().filter(x => x.lang === tab);
-  if (tab === 'fi') {
+  if (tab === 'talous' || tab === 'yhtio') {
+    let list = allItems().filter(x => x.lang === 'fi');
     const extra = discItems().filter(x => S.followed[x.channel_id]);
     const ids = new Set(list.map(x => x.id));
-    list = list.concat(extra.filter(x => !ids.has(x.id)));
+    list = list.concat(extra.filter(x => !ids.has(x.id))).filter(x => catOf(x) === tab);
     list.sort((a, b) => (b.published || '').localeCompare(a.published || ''));
+    return list;
   }
-  return list;
+  return allItems().filter(x => x.lang === tab);
 }
 const findItem = id => allItems().concat(S.data?.discover || []).find(x => x.id === id);
 
@@ -228,20 +235,29 @@ function card(it) {
       ${done ? '<span class="tag ok">✓ Kuunneltu</span>' : ''}
       ${it.duration ? `<span class="tag d">${fmtDur(it.duration)}</span>` : ''}
     </div>
-    <div class="meta"><span class="src">${esc(it.source)}</span><span class="ttl">${esc(it.title)}</span><span class="age">${ago(it.published)}</span></div>
+    <div class="meta"><span class="src">${esc(it.source)}</span><span class="ttl">${esc(it.title)}</span><span class="age">${ago(it.published)}${S.tab === 'yhtio' && it.companies?.length ? ` <span class="co">${it.companies.map(esc).join(' · ')}</span>` : ''}${it.video ? ' <span class="co">+ video</span>' : ''}</span></div>
   </button>`;
 }
 
 function renderMain(tab) {
-  const items = tabItems(tab).filter(x => S.kind === 'all' || x.kind === S.kind);
+  let items = tabItems(tab).filter(x => S.kind === 'all' || x.kind === S.kind);
+  let coRow = '';
+  if (tab === 'yhtio') {
+    const cnt = {};
+    items.forEach(x => (x.companies || []).forEach(c => { cnt[c] = (cnt[c] || 0) + 1; }));
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24);
+    if (S.company && !cnt[S.company]) S.company = null;
+    if (top.length > 1) coRow = `<div class="chips"><button class="chip${!S.company ? ' on' : ''}" data-co="">Kaikki yhtiöt</button>${top.map(([c, n]) => `<button class="chip${S.company === c ? ' on' : ''}" data-co="${esc(c)}">${esc(c)} <span style="opacity:.6">${n}</span></button>`).join('')}</div>`;
+    if (S.company) items = items.filter(x => (x.companies || []).includes(S.company));
+  }
   const shown = items.slice(0, S.limit);
   const kinds = [['all', 'Kaikki'], ['audio', 'Podcastit'], ['video', 'Videot']]
     .map(([k, l]) => `<button class="chip${S.kind === k ? ' on' : ''}" data-kind="${k}">${l}</button>`).join('');
   const failed = (S.data?.status || []).filter(s => !s.ok).length;
-  return `<div class="bar"><span class="lbl">Näytä</span>${kinds}<span class="grow"></span><span class="lbl">${shown.length} / ${items.length} jaksoa · uusimmat ensin</span></div>
+  return `<div class="bar"><span class="lbl">Näytä</span>${kinds}<span class="grow"></span><span class="lbl">${shown.length} / ${items.length} jaksoa · uusimmat ensin</span></div>${coRow}
     ${items.length ? `<div class="grid">${shown.map(card).join('')}</div>` : '<p class="empty">Ei jaksoja tällä suodatuksella.</p>'}
     ${items.length > shown.length ? `<button class="more" data-more>Lataa lisää (${Math.min(20, items.length - shown.length)} / ${items.length - shown.length})</button>` : ''}
-    <p class="note">${tab === 'fi' ? 'Asiastudio ja Puheenaihe: vain talousaiheiset jaksot. ' : ''}${failed ? failed + ' lähdettä ei vastannut viimeisimmässä haussa, näytetään aiemmat jaksot.' : ''}</p>`;
+    <p class="note">${tab === 'yhtio' ? 'Yksittäistä yhtiötä käsittelevät jaksot tunnistetaan otsikosta automaattisesti, joten luokittelu voi joskus mennä väärin. ' : tab === 'talous' ? 'Osasta lähteistä näytetään vain talous- ja sijoitusaiheiset jaksot. ' : ''}${failed ? failed + ' lähdettä ei vastannut viimeisimmässä haussa, näytetään aiemmat jaksot.' : ''}</p>`;
 }
 
 function renderLo() {
@@ -295,6 +311,7 @@ function render() {
     b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
   });
   $('brand').textContent = S.tab === 'en' ? 'Ticker' : 'Tikkeri';
+  if (!['talous', 'yhtio', 'en', 'lo'].includes(S.tab)) S.tab = 'talous';
   $('loBadge').textContent = discItems().length;
   if (!S.data) {
     $('sub').textContent = 'Dataa ei saatu ladattua.';
@@ -312,9 +329,10 @@ function render() {
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
-  if (t.dataset.tab) { S.tab = t.dataset.tab; S.limit = 20; store.set('tab', S.tab); render(); }
+  if (t.dataset.tab) { S.tab = t.dataset.tab; S.limit = 20; S.company = null; store.set('tab', S.tab); render(); }
   else if (t.dataset.kind) { S.kind = t.dataset.kind; S.limit = 20; store.set('kind', S.kind); render(); }
   else if ('more' in t.dataset) { S.limit += 20; render(); }
+  else if ('co' in t.dataset) { S.company = t.dataset.co || null; S.limit = 20; render(); }
   else if (t.id === 'tipClose') { $('tip').hidden = true; store.set('tipHidden', true); }
   else if (t.dataset.play) play(t.dataset.play);
   else if (t.dataset.follow) { const c = t.dataset.follow; S.followed[c] ? delete S.followed[c] : (S.followed[c] = 1); store.set('followed', S.followed); render(); }
@@ -343,6 +361,8 @@ function play(id) {
   $('pTitle').textContent = it.title;
   $('pImg').style.visibility = ''; $('pImg').src = safeUrl(it.image) || 'icon.svg';
   $('pDur').textContent = it.duration ? fmtClock(it.duration) : '0:00';
+  $('pVid').hidden = !it.video;
+  $('pVid').onclick = () => openVideo({ ...it, media: it.video, kind: 'video' });
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.source, album: 'Tikkeri',
       artwork: safeUrl(it.image) ? [{ src: it.image, sizes: '512x512' }] : [] });
