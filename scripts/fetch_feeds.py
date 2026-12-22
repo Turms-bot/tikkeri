@@ -359,6 +359,49 @@ def discover(cfg, followed_channels, key, log):
     return keep, cut
 
 
+# ---------- Uutiset ----------
+
+def fetch_news(cfg, log):
+    """Talousuutiset: otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen."""
+    cutoff = now_utc() - timedelta(hours=cfg.get("max_hours", 36))
+    out, status = [], []
+    for f in cfg.get("feeds", []):
+        if f.get("enabled") is False:
+            continue
+        try:
+            root = ET.fromstring(get(f["rss"]))
+        except Exception as ex:  # noqa: BLE001
+            log(f"Uutiset {f['id']}: {ex}")
+            status.append({"id": f["id"], "ok": False, "error": str(ex)[:200]})
+            continue
+        n = 0
+        for it in root.iter("item"):
+            title = clean_text(it.findtext("title"), 220)
+            if f.get("strip_suffix") and title.endswith(f["strip_suffix"]):
+                title = title[: -len(f["strip_suffix"])]
+            link = (it.findtext("link") or "").strip()
+            pub = parse_date(it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date"))
+            if not title or not link.startswith("http") or (pub and pub < cutoff):
+                continue
+            summ = "" if "news.google.com" in f["rss"] else clean_text(it.findtext("description"), 300)
+            if summ.lower().startswith(title.lower()[:40]):
+                summ = ""
+            out.append({"title": title, "summary": summ, "url": link, "source": f["name"],
+                        "lang": f["lang"], "published": iso(pub) if pub else None})
+            n += 1
+            if n >= cfg.get("per_source", 12):
+                break
+        status.append({"id": f["id"], "ok": True, "count": n})
+    seen, uniq = set(), []
+    for x in sorted(out, key=lambda x: x["published"] or "", reverse=True):
+        k = re.sub(r"[^\wåäö]+", "", x["title"].lower())[:60]
+        if k in seen:
+            continue
+        seen.add(k)
+        uniq.append(x)
+    return uniq[: cfg.get("max_items", 60)], status
+
+
 # ---------- Tuplat ----------
 
 def _norm_title(t):
@@ -523,8 +566,19 @@ def main():
     final = dedupe(final)
     final.sort(key=lambda x: x.get("published") or "", reverse=True)
 
+    news, news_status = prev.get("news", []), []
+    if cfg.get("news"):
+        try:
+            got, news_status = fetch_news(cfg["news"], log)
+            if got:
+                news = got
+        except Exception as ex:  # noqa: BLE001
+            log(f"Uutiset epäonnistui: {ex}")
+
     out = {
         "generated_at": iso(now_utc()),
+        "news": news,
+        "news_status": news_status,
         "items": final,
         "discover": disc,
         "discover_cut": cut[:30],

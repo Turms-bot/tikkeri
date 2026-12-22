@@ -117,7 +117,7 @@ C = [
     ("Enersense", r"Enersense"),
     ("Altia", r"Altia"),
     ("HKFoods", r"HKFoods|HKScan"),
-    ("Ilkka", r"Ilkka Oyj|Ilkka-Yhtymä"),
+    ("Ilkka", r"Ilkka Oyj|Ilkka-Yhtymä|Ilkka(?:n)?(?!\s*[-–]?\s*[A-ZÅÄÖ][a-zåäö])\b"),  # ei osu etunimeen ("Ilkka Herlin")
     ("Kalliola", r"Kalliola"),
     ("WISA Group", r"WISA Group|Wisa Group"),
     ("Asuntosalkku", r"Asuntosalku|Asuntosalkku(?! Kasvussa)"),
