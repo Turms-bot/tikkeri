@@ -361,7 +361,7 @@ def discover(cfg, followed_channels, key, log):
 
 # ---------- Uutiset ----------
 
-def fetch_news(cfg, log):
+def fetch_news(cfg, log, sets=None):
     """Talousuutiset: otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen."""
     cutoff = now_utc() - timedelta(hours=cfg.get("max_hours", 36))
     out, status = [], []
@@ -374,16 +374,21 @@ def fetch_news(cfg, log):
             log(f"Uutiset {f['id']}: {ex}")
             status.append({"id": f["id"], "ok": False, "error": str(ex)[:200]})
             continue
+        gnews = "news.google.com" in f["rss"]
+        inc = f.get("include")
+        stems = (sets or {}).get(inc, inc) if isinstance(inc, str) else inc
         n = 0
         for it in root.iter("item"):
             title = clean_text(it.findtext("title"), 220)
-            if f.get("strip_suffix") and title.endswith(f["strip_suffix"]):
-                title = title[: -len(f["strip_suffix"])]
+            if gnews:  # Google News lisää otsikon perään " - Lehden nimi"
+                title = re.sub(r"\s+[-–]\s+[^-–]{2,40}$", "", title)
             link = (it.findtext("link") or "").strip()
             pub = parse_date(it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date"))
             if not title or not link.startswith("http") or (pub and pub < cutoff):
                 continue
-            summ = "" if "news.google.com" in f["rss"] else clean_text(it.findtext("description"), 300)
+            summ = "" if gnews else clean_text(it.findtext("description"), 300)
+            if stems and not keyword_match(title + " " + summ, stems):
+                continue
             if summ.lower().startswith(title.lower()[:40]):
                 summ = ""
             out.append({"title": title, "summary": summ, "url": link, "source": f["name"],
@@ -569,7 +574,7 @@ def main():
     news, news_status = prev.get("news", []), []
     if cfg.get("news"):
         try:
-            got, news_status = fetch_news(cfg["news"], log)
+            got, news_status = fetch_news(cfg["news"], log, sets)
             if got:
                 news = got
         except Exception as ex:  # noqa: BLE001
