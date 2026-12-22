@@ -387,7 +387,11 @@ def fetch_news(cfg, log, sets=None):
             if not title or not link.startswith("http") or (pub and pub < cutoff):
                 continue
             summ = "" if gnews else clean_text(it.findtext("description"), 300)
-            if stems and not keyword_match(title + " " + summ, stems):
+            cat = title.split(" | ")[0].strip().lower() if " | " in title else ""
+            if cat and cat in [c.lower() for c in f.get("exclude_categories", [])]:
+                continue
+            cat_ok = cat and cat in [c.lower() for c in f.get("categories", [])]
+            if stems and not cat_ok and not keyword_match(title + " " + summ, stems):
                 continue
             if summ.lower().startswith(title.lower()[:40]):
                 summ = ""
