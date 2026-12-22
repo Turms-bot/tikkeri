@@ -38,7 +38,8 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .card.done{opacity:.55}
 .tile{position:relative;aspect-ratio:16/9;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.tile img.sq{left:50%;right:auto;width:auto;aspect-ratio:1/1;transform:translateX(-50%);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.tile .blur{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(22px) saturate(1.3);opacity:.9}
+.tile img.sq{top:14%;bottom:auto;left:50%;right:auto;height:72%;width:auto;aspect-ratio:1/1;transform:translateX(-50%);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .ini{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;color:var(--bg);letter-spacing:-.02em}
 .tag{position:absolute;background:rgba(22,19,15,.85);color:var(--hi);font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
 .tag.k{left:10px;top:10px}.tag.d{right:10px;bottom:10px;font-weight:500}
@@ -86,6 +87,19 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .play{width:52px;height:52px;border-radius:999px;border:0;background:var(--acc);color:var(--bg);display:flex;align-items:center;justify-content:center}
 .spd[hidden]{display:none}
 .spd{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+/* Uutiset */
+.news-btn{border-color:var(--acc);color:var(--acc)}
+.ndrawer{position:fixed;inset:0;background:rgba(10,8,6,.6);z-index:25;display:none;justify-content:flex-end}
+.ndrawer.open{display:flex}
+.npanel{width:min(520px,100%);height:100%;overflow-y:auto;background:#1A1712;border-left:1px solid var(--line);padding:20px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.nhead{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-20px;background:#1A1712;padding:4px 0 8px;margin-top:-4px}
+.nlist{display:flex;flex-direction:column}
+.nitem{display:flex;flex-direction:column;gap:5px;padding:14px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;border-radius:8px}
+.nitem:hover{background:#221E18}
+.nmeta{font-size:12px;font-weight:600;color:var(--acc2);text-transform:uppercase;letter-spacing:.05em}
+.nmeta span{color:var(--dim);font-weight:500;text-transform:none;letter-spacing:0}
+.ntitle{font-size:16px;font-weight:600;line-height:1.35;color:var(--hi)}
+.nsum{font-size:14px;line-height:1.5;color:var(--muted)}
 /* Video */
 .vmodal{position:fixed;inset:0;background:rgba(10,8,6,.88);z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
 .vmodal.open{display:flex}
@@ -109,6 +123,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <button class="pill" data-tab="yhtio" role="tab">Yhtiöt</button>
       <button class="pill" data-tab="en" role="tab">English</button>
       <button class="pill" data-tab="lo" role="tab">Löydöt <span class="badge" id="loBadge">0</span></button>
+      <button class="pill news-btn" id="newsBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 16h4"/></svg>Uutiset</button>
     </div>
   </header>
   <main id="main"></main>
@@ -131,6 +146,18 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
   </div>
 </div>
 <audio id="audio" preload="none"></audio>
+
+<div class="ndrawer" id="ndrawer" role="dialog" aria-modal="true" aria-label="Talousuutiset">
+  <div class="npanel">
+    <div class="nhead">
+      <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Talousuutiset</span>
+      <button class="btn" id="nClose">Sulje</button>
+    </div>
+    <div class="chips" id="nChips"></div>
+    <div id="nList" class="nlist"></div>
+    <p class="note">Otsikot ja tiivistelmät tulevat lehtien omista uutissyötteistä. Klikkaus avaa jutun alkuperäisellä sivulla.</p>
+  </div>
+</div>
 
 <div class="vmodal" id="vmodal" role="dialog" aria-modal="true" aria-label="Video">
   <div class="vbox">
@@ -223,7 +250,11 @@ const findItem = id => allItems().concat(S.data?.discover || []).find(x => x.id 
 // ---- piirto ----
 function tile(it) {
   const img = safeUrl(it.image);
-  const pic = img ? `<img src="${esc(img)}" alt="" loading="lazy" class="${it.kind === 'audio' ? 'sq' : ''}" onerror="this.remove()">` : '';
+  let enc = img; try { enc = encodeURI(decodeURI(img)); } catch { enc = encodeURI(img); }
+  const cssUrl = img ? enc.replace(/["'()]/g, c => '%' + c.charCodeAt(0).toString(16)) : '';
+  const pic = !img ? '' : it.kind === 'audio'
+    ? `<span class="blur" style="background-image:url(${cssUrl})"></span><img src="${esc(img)}" alt="" loading="lazy" class="sq" onerror="this.previousElementSibling.remove();this.remove()">`
+    : `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`;
   return `<div class="tile" style="background:${color(it.source)}"><span class="ini">${esc(initials(it.source))}</span>${pic}`;
 }
 function card(it) {
@@ -240,7 +271,7 @@ function card(it) {
 }
 
 function renderMain(tab) {
-  let items = tabItems(tab).filter(x => S.kind === 'all' || x.kind === S.kind);
+  let items = tabItems(tab);
   let coRow = '';
   if (tab === 'yhtio') {
     const cnt = {};
@@ -251,10 +282,8 @@ function renderMain(tab) {
     if (S.company) items = items.filter(x => (x.companies || []).includes(S.company));
   }
   const shown = items.slice(0, S.limit);
-  const kinds = [['all', 'Kaikki'], ['audio', 'Podcastit'], ['video', 'Videot']]
-    .map(([k, l]) => `<button class="chip${S.kind === k ? ' on' : ''}" data-kind="${k}">${l}</button>`).join('');
   const failed = (S.data?.status || []).filter(s => !s.ok).length;
-  return `<div class="bar"><span class="lbl">Näytä</span>${kinds}<span class="grow"></span><span class="lbl">${shown.length} / ${items.length} jaksoa · uusimmat ensin</span></div>${coRow}
+  return `<div class="bar"><span class="lbl">Podcastit ja videot julkaisujärjestyksessä</span><span class="grow"></span><span class="lbl">${shown.length} / ${items.length} jaksoa · uusimmat ensin</span></div>${coRow}
     ${items.length ? `<div class="grid">${shown.map(card).join('')}</div>` : '<p class="empty">Ei jaksoja tällä suodatuksella.</p>'}
     ${items.length > shown.length ? `<button class="more" data-more>Lataa lisää (${Math.min(20, items.length - shown.length)} / ${items.length - shown.length})</button>` : ''}
     <p class="note">${tab === 'yhtio' ? 'Yksittäistä yhtiötä käsittelevät jaksot tunnistetaan otsikosta automaattisesti, joten luokittelu voi joskus mennä väärin. ' : tab === 'talous' ? 'Osasta lähteistä näytetään vain talous- ja sijoitusaiheiset jaksot. ' : ''}${failed ? failed + ' lähdettä ei vastannut viimeisimmässä haussa, näytetään aiemmat jaksot.' : ''}</p>`;
@@ -398,6 +427,30 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('seekforward', () => skip(30));
 }
 window.addEventListener('pagehide', savePos);
+
+// ---- uutiset ----
+S.nlang = store.get('nlang', 'all');
+function renderNews() {
+  const all = S.data?.news || [];
+  const list = all.filter(n => S.nlang === 'all' || n.lang === S.nlang);
+  $('nChips').innerHTML = [['all', 'Kaikki'], ['fi', 'Suomi'], ['en', 'English']]
+    .map(([k, l]) => `<button class="chip${S.nlang === k ? ' on' : ''}" data-nlang="${k}">${l}</button>`).join('');
+  $('nList').innerHTML = list.length ? list.map(n => `<a class="nitem" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener">
+      <span class="nmeta">${esc(n.source)} <span>· ${ago(n.published)}</span></span>
+      <span class="ntitle">${esc(n.title)}</span>
+      ${n.summary ? `<span class="nsum">${esc(n.summary)}</span>` : ''}
+    </a>`).join('') : '<p class="empty">Ei uutisia vielä. Ne tulevat seuraavassa päivityksessä.</p>';
+}
+function openNews() { renderNews(); $('ndrawer').classList.add('open'); $('nClose').focus(); }
+function closeNews() { $('ndrawer').classList.remove('open'); $('newsBtn').focus(); }
+$('newsBtn').onclick = openNews;
+$('nClose').onclick = closeNews;
+$('ndrawer').addEventListener('click', e => {
+  if (e.target.id === 'ndrawer') closeNews();
+  const c = e.target.closest('[data-nlang]');
+  if (c) { S.nlang = c.dataset.nlang; store.set('nlang', S.nlang); renderNews(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ndrawer').classList.contains('open')) closeNews(); });
 
 // ---- video ----
 function openVideo(it) {

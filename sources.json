@@ -145,5 +145,56 @@
       "arvonta"
     ],
     "block_channels": []
+  },
+  "news": {
+    "_ohje": "Uutiset-paneeli. Otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen juttuun. max_hours = kuinka vanhoja uutisia näytetään.",
+    "max_hours": 36,
+    "max_items": 60,
+    "per_source": 12,
+    "feeds": [
+      {
+        "id": "yle-talous",
+        "name": "Yle",
+        "lang": "fi",
+        "rss": "https://yle.fi/rss/t/18-19274/fi"
+      },
+      {
+        "id": "hs-talous",
+        "name": "HS",
+        "lang": "fi",
+        "rss": "https://www.hs.fi/rss/talous.xml"
+      },
+      {
+        "id": "kauppalehti-news",
+        "name": "Kauppalehti",
+        "lang": "fi",
+        "rss": "https://news.google.com/rss/search?q=site:kauppalehti.fi+when:2d&hl=fi&gl=FI&ceid=FI:fi",
+        "strip_suffix": " - Kauppalehti"
+      },
+      {
+        "id": "talouselama",
+        "name": "Talouselämä",
+        "lang": "fi",
+        "rss": "https://www.talouselama.fi/rss.xml"
+      },
+      {
+        "id": "bbc-business",
+        "name": "BBC",
+        "lang": "en",
+        "rss": "https://feeds.bbci.co.uk/news/business/rss.xml"
+      },
+      {
+        "id": "cnbc",
+        "name": "CNBC",
+        "lang": "en",
+        "rss": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"
+      },
+      {
+        "id": "guardian-business",
+        "name": "The Guardian",
+        "lang": "en",
+        "rss": "https://www.theguardian.com/uk/business/rss"
+      }
+    ]
   }
 }
