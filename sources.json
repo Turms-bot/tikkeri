@@ -78,6 +78,69 @@
       "resessio",
       "taantum",
       "bkt"
+    ],
+    "talous_en": [
+      "econom",
+      "market",
+      "stock",
+      "shares",
+      "investor",
+      "invest",
+      "bank",
+      "inflation",
+      "interest rate",
+      "rates",
+      "fed ",
+      "federal reserve",
+      "ecb",
+      "central bank",
+      "gdp",
+      "growth",
+      "recession",
+      "tariff",
+      "trade",
+      "earnings",
+      "profit",
+      "revenue",
+      "oil",
+      "bond",
+      "yield",
+      "currenc",
+      "dollar",
+      "sterling",
+      "pound",
+      "euro",
+      "budget",
+      "tax",
+      "debt",
+      "compan",
+      "firm",
+      "ceo",
+      "deal",
+      "merger",
+      "takeover",
+      "acquisition",
+      "ipo",
+      "chip",
+      "jobs report",
+      "unemployment",
+      "wage",
+      "retail",
+      "sales",
+      "crypto",
+      "bitcoin",
+      "housing",
+      "mortgage",
+      "house price",
+      "energy",
+      "price",
+      "inflat",
+      "fund",
+      "pension",
+      "s&p",
+      "nasdaq",
+      "dow ",
+      "ftse"
     ]
   },
   "sources": [
@@ -147,10 +210,10 @@
     "block_channels": []
   },
   "news": {
-    "_ohje": "Uutiset-paneeli. Otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen juttuun. max_hours = kuinka vanhoja uutisia näytetään.",
+    "_ohje": "Uutiset-paneeli. Otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen juttuun. max_hours = kuinka vanhoja uutisia näytetään, per_source = montako uusinta kustakin lähteestä, include = sanalista (keyword_sets), jolla suodatetaan otsikko ja tiivistelmä.",
     "max_hours": 36,
     "max_items": 60,
-    "per_source": 12,
+    "per_source": 8,
     "feeds": [
       {
         "id": "yle-talous",
@@ -162,14 +225,13 @@
         "id": "hs-talous",
         "name": "HS",
         "lang": "fi",
-        "rss": "https://www.hs.fi/rss/talous.xml"
+        "rss": "https://news.google.com/rss/search?q=site:hs.fi/talous+when:2d&hl=fi&gl=FI&ceid=FI:fi"
       },
       {
         "id": "kauppalehti-news",
         "name": "Kauppalehti",
         "lang": "fi",
-        "rss": "https://news.google.com/rss/search?q=site:kauppalehti.fi+when:2d&hl=fi&gl=FI&ceid=FI:fi",
-        "strip_suffix": " - Kauppalehti"
+        "rss": "https://news.google.com/rss/search?q=site:kauppalehti.fi+when:2d&hl=fi&gl=FI&ceid=FI:fi"
       },
       {
         "id": "talouselama",
@@ -181,7 +243,8 @@
         "id": "bbc-business",
         "name": "BBC",
         "lang": "en",
-        "rss": "https://feeds.bbci.co.uk/news/business/rss.xml"
+        "rss": "https://feeds.bbci.co.uk/news/business/rss.xml",
+        "include": "talous_en"
       },
       {
         "id": "cnbc",
@@ -193,7 +256,8 @@
         "id": "guardian-business",
         "name": "The Guardian",
         "lang": "en",
-        "rss": "https://www.theguardian.com/uk/business/rss"
+        "rss": "https://www.theguardian.com/uk/business/rss",
+        "include": "talous_en"
       }
     ]
   }
