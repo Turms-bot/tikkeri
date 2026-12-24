@@ -1,0 +1,176 @@
+"""Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla.
+
+Kutsutaan fetch_feeds.py:stä. Tarvitsee ympäristömuuttujat GEMINI_API_KEY ja
+YT_API_KEY. Tallentaa tiedostoon data/briefs.json. Jokainen video tiivistetään
+vain kerran; epäonnistunutta yritetään enintään kolme kertaa.
+"""
+import json
+import os
+import re
+import urllib.parse
+from datetime import timedelta
+
+GEMINI = "https://generativelanguage.googleapis.com/v1beta/"
+
+PROMPT_FI = """Olet kokenut suomalainen uutistoimittaja. Katso ja kuuntele tämä YouTube-video ja kirjoita siitä tiivistelmä suomalaiselle lukijalle, joka ei ehdi katsoa videota.
+
+Kieli: kirjoita sujuvaa, luontevaa ja huoliteltua yleiskieltä kuin STT:n tai Ylen uutisessa. Vältä anglismeja ja käännöskieltä. Käytä lyhyitä, selkeitä virkkeitä. Venäläiset nimet suomalaisen translitteroinnin mukaan (esim. Putin, Medvedev, Peskov).
+
+Lähdekritiikki: tämä on kanavan oma näkemys, ei varmistettua tietoa. Kirjoita väitteet ja arviot niin, että lukija näkee kenen ne ovat ("kanavan mukaan", "juontajan arvion mukaan", "vieras X:n mukaan"). Älä lisää mitään, mitä videossa ei sanota. Jos et ole varma nimestä tai luvusta, jätä se pois.
+
+Palauta pelkkä JSON tässä muodossa:
+{
+  "title": "uutismainen otsikko, enintään 90 merkkiä",
+  "lead": "ingressi: 2–3 virkettä siitä, mistä jaksossa on kyse ja mikä on sen pääviesti",
+  "sections": [
+    {"heading": "lyhyt väliotsikko", "start": "MM:SS tai H:MM:SS kohdasta, jossa aihe alkaa", "text": "3–5 virkettä aiheesta"}
+  ],
+  "claims": ["3–5 keskeisintä väitettä tai arviota, kukin yhtenä virkkeenä ja omistettuna puhujalle"],
+  "people": ["videolla puhuvat tai keskeisesti mainitut henkilöt muodossa 'Nimi – rooli'"]
+}
+Tee 3–7 osiota jakson pituuden mukaan."""
+
+PROMPT_EN = """You are an experienced news editor. Watch and listen to this YouTube video and write a summary for a reader who has no time to watch it.
+
+Write clear, concise news English. Attribute opinions and claims to the speaker ("according to the host", "the guest argues"). Do not add anything not said in the video; omit names or figures you are unsure of.
+
+Return JSON only:
+{
+  "title": "news-style headline, max 90 characters",
+  "lead": "2-3 sentences: what the episode is about and its main message",
+  "sections": [{"heading": "short subheading", "start": "MM:SS or H:MM:SS where the topic starts", "text": "3-5 sentences"}],
+  "claims": ["3-5 key claims or assessments, one sentence each, attributed"],
+  "people": ["'Name – role' for speakers and central figures"]
+}
+Make 3-7 sections depending on length."""
+
+
+def _ts_to_sec(ts):
+    if not ts:
+        return None
+    parts = [p for p in re.split(r"[:.]", str(ts).strip()) if p.isdigit()]
+    if not parts or len(parts) > 3:
+        return None
+    sec = 0
+    for p in parts:
+        sec = sec * 60 + int(p)
+    return sec
+
+
+def pick_model(get_json, key, wanted):
+    """'auto' = uusin saatavilla oleva Flash-malli, joka tukee generateContentia."""
+    if wanted and wanted != "auto":
+        return wanted
+    data = get_json(GEMINI + "models?pageSize=200&key=" + urllib.parse.quote(key))
+    best = None
+    for m in data.get("models", []):
+        name = m.get("name", "").replace("models/", "")
+        if "generateContent" not in m.get("supportedGenerationMethods", []):
+            continue
+        if "flash" not in name or any(x in name for x in ("lite", "image", "tts", "live", "audio", "thinking", "exp")):
+            continue
+        ver = tuple(int(x) for x in re.findall(r"\d+", name.split("flash")[0])[:2]) or (0,)
+        preview = "preview" in name
+        score = (not preview, ver, -len(name))  # vakaa versio ennen previewta
+        if best is None or score > best[0]:
+            best = (score, name)
+    return best[1] if best else "gemini-2.5-flash"
+
+
+def summarize(post_json, key, model, url, lang):
+    body = {
+        "contents": [{"parts": [
+            {"file_data": {"file_uri": url, "mime_type": "video/*"}},
+            {"text": PROMPT_FI if lang == "fi" else PROMPT_EN},
+        ]}],
+        "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
+    }
+    res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key})
+    parts = res["candidates"][0]["content"]["parts"]
+    text = "".join(p.get("text", "") for p in parts)
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
+    out = json.loads(text)
+    secs = []
+    for s in out.get("sections", [])[:8]:
+        if s.get("heading") and s.get("text"):
+            secs.append({"heading": str(s["heading"])[:120], "text": str(s["text"])[:1200],
+                         "start": _ts_to_sec(s.get("start"))})
+    return {
+        "title": str(out.get("title", ""))[:140],
+        "lead": str(out.get("lead", ""))[:700],
+        "sections": secs,
+        "claims": [str(c)[:400] for c in out.get("claims", [])][:6],
+        "people": [str(p)[:120] for p in out.get("people", [])][:10],
+    }
+
+
+def run(cfg, root, helpers, log):
+    """helpers: get_json, post_json, fetch_youtube_api, yt_video_details, now_utc, iso, parse_date."""
+    gkey = os.environ.get("GEMINI_API_KEY", "").strip()
+    ykey = os.environ.get("YT_API_KEY", "").strip()
+    path = os.path.join(root, "data", "briefs.json")
+    store = {"items": [], "failed": {}}
+    if os.path.exists(path):
+        try:
+            store = json.load(open(path, encoding="utf-8"))
+        except ValueError:
+            pass
+    store.setdefault("items", [])
+    store.setdefault("failed", {})
+    if not gkey or not ykey or not cfg.get("channels"):
+        if not gkey:
+            log("Sähkeet: GEMINI_API_KEY puuttuu, ohitetaan")
+        return store, path, False
+
+    h = helpers
+    done = {b["video_id"] for b in store["items"]}
+    since = h["now_utc"]() - timedelta(days=cfg.get("lookback_days", 30))
+    todo = []
+    for ch in cfg["channels"]:
+        if ch.get("enabled") is False:
+            continue
+        try:
+            vids = h["fetch_youtube_api"]({"channel_id": ch["channel_id"], "id": ch["id"]}, ykey)
+        except Exception as ex:  # noqa: BLE001
+            log(f"Sähkeet {ch['id']}: {ex}")
+            continue
+        new = [v for v in vids if v["media"] not in done and v["published"] and v["published"] >= since
+               and store["failed"].get(v["media"], 0) < 3]
+        if not new:
+            continue
+        det = h["yt_video_details"]([v["media"] for v in new], ykey)
+        for v in new:
+            d = det.get(v["media"], {})
+            if d.get("live") or not d.get("duration") or d["duration"] < ch.get("min_minutes", 10) * 60:
+                continue
+            v["duration"] = d["duration"]
+            todo.append((ch, v))
+    if not todo:
+        return store, path, False
+
+    model = pick_model(h["get_json"], gkey, cfg.get("model", "auto"))
+    log(f"Sähkeet: {len(todo)} uutta jaksoa, malli {model}")
+    changed = False
+    todo.sort(key=lambda cv: cv[1]["published"])  # vanhin ensin
+    for ch, v in todo[: cfg.get("max_per_run", 2)]:
+        try:
+            s = summarize(h["post_json"], gkey, model, v["url"], cfg.get("language", "fi"))
+            if not s["title"] or not s["lead"]:
+                raise ValueError("tyhjä tiivistelmä")
+        except Exception as ex:  # noqa: BLE001
+            store["failed"][v["media"]] = store["failed"].get(v["media"], 0) + 1
+            log(f"Sähkeet: {v['media']} epäonnistui: {str(ex)[:300]}")
+            changed = True
+            continue
+        store["items"].append({
+            "video_id": v["media"], "url": v["url"], "channel": ch["name"], "channel_id": ch["channel_id"],
+            "video_title": v["title"], "image": v["image"], "published": h["iso"](v["published"]),
+            "duration": v["duration"], "lang": cfg.get("language", "fi"), "model": model,
+            "created_at": h["iso"](h["now_utc"]()), **s,
+        })
+        store["failed"].pop(v["media"], None)
+        changed = True
+        log(f"Sähkeet: tiivistetty '{v['title'][:60]}'")
+    store["items"].sort(key=lambda b: b.get("published") or "", reverse=True)
+    store["items"] = store["items"][: cfg.get("keep", 80)]
+    return store, path, changed

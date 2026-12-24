@@ -70,6 +70,17 @@ def get_json(url):
     return json.loads(get(url).decode("utf-8"))
 
 
+def post_json(url, body, headers=None, timeout=300):
+    """POST JSON ja palauta JSON (Gemini). Virheen runko näytetään lokissa."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": UA, **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as ex:
+        raise RuntimeError(f"HTTP {ex.code}: {ex.read().decode('utf-8', 'replace')[:400]}") from None
+
+
 def clean_text(s, limit=280):
     if not s:
         return ""
@@ -595,6 +606,23 @@ def main():
         "discover_at": disc_at,
         "status": status,
     }
+    # Sähkeet (pitkien videoiden tiivistelmät), oma tiedosto data/briefs.json
+    if cfg.get("briefs"):
+        try:
+            import briefs
+            store, bpath, changed = briefs.run(cfg["briefs"], ROOT, {
+                "get_json": get_json, "post_json": post_json, "fetch_youtube_api": fetch_youtube_api,
+                "yt_video_details": yt_video_details, "now_utc": now_utc, "iso": iso, "parse_date": parse_date,
+            }, log)
+            if changed or not os.path.exists(bpath):
+                os.makedirs(os.path.dirname(bpath), exist_ok=True)
+                with open(bpath + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(store, f, ensure_ascii=False, separators=(",", ":"))
+                os.replace(bpath + ".tmp", bpath)
+            out["briefs_count"] = len(store.get("items", []))
+        except Exception as ex:  # noqa: BLE001
+            log(f"Sähkeet epäonnistui: {ex}")
+
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     tmp = OUT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
