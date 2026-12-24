@@ -83,19 +83,23 @@ def pick_models(get_json, key, wanted):
 TRANSIENT = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "timed out", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
 
 
-def summarize_any(post_json, key, models, url, lang, log):
-    """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen."""
+def summarize_any(post_json, key, models, url, lang, log, deadline):
+    """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen.
+    deadline = time.monotonic()-hetki, jonka jälkeen uutta yritystä ei aloiteta."""
     last = None
     for m in models:
         for attempt in range(2):
+            left = deadline - time.monotonic()
+            if left < 90:
+                raise last or TimeoutError("aikaraja täynnä (timed out)")
             try:
-                return summarize(post_json, key, m, url, lang), m
+                return summarize(post_json, key, m, url, lang, timeout=min(240, left - 30)), m
             except Exception as ex:  # noqa: BLE001
                 last = ex
                 msg = str(ex)
                 if any(t in msg for t in TRANSIENT):
                     log(f"  {m} ruuhkautunut, {'odotetaan' if attempt == 0 else 'vaihdetaan mallia'}")
-                    if attempt == 0:
+                    if attempt == 0 and deadline - time.monotonic() > 150:
                         time.sleep(20)
                     continue
                 if "HTTP 404" in msg or "not found" in msg.lower() or "not supported" in msg.lower():
@@ -104,7 +108,7 @@ def summarize_any(post_json, key, models, url, lang, log):
     raise last
 
 
-def summarize(post_json, key, model, url, lang):
+def summarize(post_json, key, model, url, lang, timeout=240):
     body = {
         "contents": [{"parts": [
             {"file_data": {"file_uri": url, "mime_type": "video/*"}},
@@ -112,7 +116,7 @@ def summarize(post_json, key, model, url, lang):
         ]}],
         "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
     }
-    res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key})
+    res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key}, timeout=timeout)
     parts = res["candidates"][0]["content"]["parts"]
     text = "".join(p.get("text", "") for p in parts)
     text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
@@ -198,12 +202,16 @@ def run(cfg, root, helpers, log):
     log(f"Sähkeet: {len(todo)} uutta jaksoa, mallit {', '.join(models)}")
     changed = False
     todo.sort(key=lambda cv: cv[1]["published"], reverse=True)  # uusin ensin
+    deadline = time.monotonic() + cfg.get("time_budget_minutes", 9) * 60
     for ch, v in todo[: cfg.get("max_per_run", 2)]:
+        if deadline - time.monotonic() < 120:
+            log("Sähkeet: ajon aikaraja täynnä, loput seuraavalla ajolla")
+            break
         if used + v["duration"] > budget:
             log(f"Sähkeet: '{v['title'][:50]}' ei mahdu päivän budjettiin, jatketaan huomenna")
             continue
         try:
-            s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log)
+            s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log, deadline)
             if not s["title"] or not s["lead"]:
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
