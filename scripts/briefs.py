@@ -169,14 +169,29 @@ def run(cfg, root, helpers, log):
                and _fails(store["failed"].get(v["media"])) < 3]
         if not new:
             continue
+        words = [w.lower() for w in ch.get("title_include", [])]
+        if words:  # otsikossa pitää olla jokin sanoista (sanan alku, isot/pienet kirjaimet samantekeviä)
+            new = [v for v in new if any(re.search(r"(?<![\w])" + re.escape(w), v["title"].lower()) for w in words)]
+        if not new:
+            continue
         det = h["yt_video_details"]([v["media"] for v in new], ykey)
         for v in new:
             d = det.get(v["media"], {})
             if d.get("live") or not d.get("duration") or d["duration"] < ch.get("min_minutes", 10) * 60:
                 continue
+            if ch.get("max_minutes") and d["duration"] > ch["max_minutes"] * 60:
+                continue
             v["duration"] = d["duration"]
             todo.append((ch, v))
     if not todo:
+        return store, path, False
+
+    # Päiväbudjetti: ilmainen kiintiö on 8 h YouTube-videota vuorokaudessa
+    today = h["iso"](h["now_utc"]())[:10]
+    used = sum(b.get("duration", 0) for b in store["items"] if (b.get("created_at") or "").startswith(today))
+    budget = cfg.get("daily_minutes", 450) * 60
+    if used >= budget:
+        log(f"Sähkeet: päiväbudjetti täynnä ({used // 60} min), jatketaan huomenna")
         return store, path, False
 
     models = pick_models(h["get_json"], gkey, cfg.get("model", "auto"))
@@ -184,6 +199,9 @@ def run(cfg, root, helpers, log):
     changed = False
     todo.sort(key=lambda cv: cv[1]["published"], reverse=True)  # uusin ensin
     for ch, v in todo[: cfg.get("max_per_run", 2)]:
+        if used + v["duration"] > budget:
+            log(f"Sähkeet: '{v['title'][:50]}' ei mahdu päivän budjettiin, jatketaan huomenna")
+            continue
         try:
             s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log)
             if not s["title"] or not s["lead"]:
@@ -204,9 +222,11 @@ def run(cfg, root, helpers, log):
             "video_id": v["media"], "url": v["url"], "channel": ch["name"], "channel_id": ch["channel_id"],
             "video_title": v["title"], "image": v["image"], "published": h["iso"](v["published"]),
             "duration": v["duration"], "lang": cfg.get("language", "fi"), "model": model,
+            "topic": ch.get("topic", ""),
             "created_at": h["iso"](h["now_utc"]()), **s,
         })
         store["failed"].pop(v["media"], None)
+        used += v["duration"]
         changed = True
         log(f"Sähkeet: tiivistetty '{v['title'][:60]}'")
     store["items"].sort(key=lambda b: b.get("published") or "", reverse=True)
