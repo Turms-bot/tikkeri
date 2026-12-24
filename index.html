@@ -100,8 +100,20 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .nmeta span{color:var(--dim);font-weight:500;text-transform:none;letter-spacing:0}
 .ntitle{font-size:16px;font-weight:600;line-height:1.35;color:var(--hi)}
 .nsum{font-size:14px;line-height:1.5;color:var(--muted)}
+.bitem{padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.bthumb{width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#2A241C;position:relative;border:0;padding:0}
+.bthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bthumb .tag{right:8px;bottom:8px}
+.blead{font-size:15px;line-height:1.55;color:var(--text)}
+.bmore{align-self:flex-start}
+.bsec{display:flex;flex-direction:column;gap:4px;padding:8px 0}
+.bsec h4{margin:0;font-size:15px;color:var(--hi);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ts{font-size:12px;font-weight:600;color:var(--acc);background:transparent;border:1px solid var(--line2);border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.bsec p{margin:0;font-size:14px;line-height:1.55;color:var(--muted)}
+.bh{margin:10px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2)}
+.bul{margin:0;padding-left:18px;font-size:14px;line-height:1.55;color:var(--muted)}
 /* Video */
-.vmodal{position:fixed;inset:0;background:rgba(10,8,6,.88);z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+.vmodal{position:fixed;inset:0;background:rgba(10,8,6,.88);z-index:40;display:none;align-items:center;justify-content:center;padding:16px}
 .vmodal.open{display:flex}
 .vbox{width:min(1100px,100%);display:flex;flex-direction:column;gap:12px}
 .vframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
@@ -124,6 +136,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <button class="pill" data-tab="en" role="tab">English</button>
       <button class="pill" data-tab="lo" role="tab">Löydöt <span class="badge" id="loBadge">0</span></button>
       <button class="pill news-btn" id="newsBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 16h4"/></svg>Uutiset</button>
+      <button class="pill news-btn" id="briefBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></svg>Sähkeet <span class="badge" id="briefBadge" hidden>0</span></button>
     </div>
   </header>
   <main id="main"></main>
@@ -156,6 +169,17 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
     <div class="chips" id="nChips"></div>
     <div id="nList" class="nlist"></div>
     <p class="note">Otsikot ja tiivistelmät tulevat lehtien omista uutissyötteistä. Klikkaus avaa jutun alkuperäisellä sivulla.</p>
+  </div>
+</div>
+
+<div class="ndrawer" id="bdrawer" role="dialog" aria-modal="true" aria-label="Sähkeet">
+  <div class="npanel">
+    <div class="nhead">
+      <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Sähkeet</span>
+      <button class="btn" id="bClose">Sulje</button>
+    </div>
+    <p class="note" style="margin-top:-6px">Pitkien videoiden tiivistelmät. Tekoäly (Gemini) on katsonut jakson ja koonnut sen pääkohdat. Väitteet ovat kanavan omia näkemyksiä, ja tiivistelmässä voi olla virheitä: tarkista tärkeät kohdat videolta aikaleimoista.</p>
+    <div id="bList" class="nlist"></div>
   </div>
 </div>
 
@@ -452,13 +476,61 @@ $('ndrawer').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ndrawer').classList.contains('open')) closeNews(); });
 
+// ---- sähkeet ----
+S.briefs = []; S.openBrief = {};
+async function loadBriefs() {
+  try {
+    const r = await fetch('data/briefs.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store' });
+    if (r.ok) S.briefs = (await r.json()).items || [];
+  } catch {}
+  const seen = store.get('briefSeen', '');
+  const n = S.briefs.filter(b => (b.created_at || '') > seen).length;
+  $('briefBadge').textContent = n; $('briefBadge').hidden = !n;
+}
+const fmtTs = sec => fmtClock(sec);
+function renderBriefs() {
+  $('bList').innerHTML = S.briefs.length ? S.briefs.map(b => {
+    const open = S.openBrief[b.video_id];
+    const img = safeUrl(b.image);
+    return `<div class="bitem">
+      <button class="bthumb" data-bvid="${esc(b.video_id)}" data-bstart="0" aria-label="Katso video: ${esc(b.video_title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${fmtDur(b.duration)}</span></button>
+      <span class="nmeta">${esc(b.channel)} <span>· ${ago(b.published)} · ${esc(b.video_title)}</span></span>
+      <span class="ntitle" style="font-size:18px">${esc(b.title)}</span>
+      <span class="blead">${esc(b.lead)}</span>
+      ${open ? `
+        ${(b.sections || []).map(x => `<div class="bsec"><h4>${x.start != null ? `<button class="ts" data-bvid="${esc(b.video_id)}" data-bstart="${Number(x.start) || 0}" aria-label="Katso kohdasta ${fmtTs(x.start)}">${fmtTs(x.start)}</button>` : ''}${esc(x.heading)}</h4><p>${esc(x.text)}</p></div>`).join('')}
+        ${(b.claims || []).length ? `<p class="bh">Keskeiset väitteet</p><ul class="bul">${b.claims.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+        ${(b.people || []).length ? `<p class="bh">Henkilöt</p><ul class="bul">${b.people.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+        <button class="chip bmore" data-btoggle="${esc(b.video_id)}">Pienennä</button>`
+      : `<button class="chip bmore" data-btoggle="${esc(b.video_id)}">Lue koko tiivistelmä</button>`}
+    </div>`;
+  }).join('') : '<p class="empty">Ei sähkeitä vielä. Uusi jakso tiivistetään, kun se ilmestyy.</p>';
+}
+function openBriefs() {
+  renderBriefs(); $('bdrawer').classList.add('open'); $('bClose').focus();
+  if (S.briefs[0]) { store.set('briefSeen', S.briefs.reduce((m, b) => (b.created_at > m ? b.created_at : m), '')); $('briefBadge').hidden = true; }
+}
+function closeBriefs() { $('bdrawer').classList.remove('open'); $('briefBtn').focus(); }
+$('briefBtn').onclick = openBriefs;
+$('bClose').onclick = closeBriefs;
+$('bdrawer').addEventListener('click', e => {
+  if (e.target.id === 'bdrawer') return closeBriefs();
+  const t = e.target.closest('[data-btoggle]');
+  if (t) { const v = t.dataset.btoggle; S.openBrief[v] = !S.openBrief[v]; renderBriefs(); return; }
+  const v = e.target.closest('[data-bvid]');
+  if (v) { const b = S.briefs.find(x => x.video_id === v.dataset.bvid); if (b) openVideo({ id: 'brief:' + b.video_id, title: b.video_title, media: b.video_id, kind: 'video' }, Number(v.dataset.bstart) || 0); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('bdrawer').classList.contains('open') && !$('vmodal').classList.contains('open')) closeBriefs(); });
+loadBriefs();
+setInterval(loadBriefs, 15 * 60 * 1000);
+
 // ---- video ----
-function openVideo(it) {
+function openVideo(it, start = 0) {
   if (!audio.paused) audio.pause();
   const id = String(it.media).replace(/[^\w-]/g, '');
   $('vTitle').textContent = it.title;
-  $('vOpen').href = 'https://www.youtube.com/watch?v=' + id;
-  $('vFrame').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="${esc(it.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  $('vOpen').href = 'https://www.youtube.com/watch?v=' + id + (start ? '&t=' + Math.floor(start) + 's' : '');
+  $('vFrame').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0${start ? '&start=' + Math.floor(start) : ''}" title="${esc(it.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   $('vmodal').classList.add('open');
   markDone(it.id);
   $('vClose').focus();

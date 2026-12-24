@@ -339,5 +339,21 @@
         "include": "talous_en"
       }
     ]
+  },
+  "briefs": {
+    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin Flash-malli. min_minutes: lyhyempiä videoita ei tiivistetä. max_per_run: montako uutta jaksoa yhdellä ajolla.",
+    "language": "fi",
+    "model": "auto",
+    "lookback_days": 30,
+    "max_per_run": 2,
+    "keep": 80,
+    "channels": [
+      {
+        "id": "insider-russia",
+        "name": "Inside Russia",
+        "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA",
+        "min_minutes": 10
+      }
+    ]
   }
 }
