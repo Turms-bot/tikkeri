@@ -101,9 +101,11 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .ntitle{font-size:16px;font-weight:600;line-height:1.35;color:var(--hi)}
 .nsum{font-size:14px;line-height:1.5;color:var(--muted)}
 .bitem{padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.bthumb{width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#2A241C;position:relative;border:0;padding:0}
+.bhead{display:flex;gap:12px;align-items:flex-start}
+.bthumb{flex-shrink:0;width:96px;height:54px;border-radius:7px;overflow:hidden;background:#2A241C;position:relative;border:0;padding:0}
 .bthumb img{width:100%;height:100%;object-fit:cover;display:block}
-.bthumb .tag{right:8px;bottom:8px}
+.bthumb .tag{right:3px;bottom:3px;font-size:10px;padding:1px 4px;border-radius:4px}
+.bhtxt{min-width:0;display:flex;flex-direction:column;gap:4px}
 .blead{font-size:15px;line-height:1.55;color:var(--text)}
 .bmore{align-self:flex-start}
 .bsec{display:flex;flex-direction:column;gap:4px;padding:8px 0}
@@ -178,7 +180,6 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Sähkeet</span>
       <button class="btn" id="bClose">Sulje</button>
     </div>
-    <p class="note" style="margin-top:-6px">Pitkien videoiden tiivistelmät. Tekoäly (Gemini) on katsonut jakson ja koonnut sen pääkohdat. Väitteet ovat kanavan omia näkemyksiä, ja tiivistelmässä voi olla virheitä: tarkista tärkeät kohdat videolta aikaleimoista.</p>
     <div id="bList" class="nlist"></div>
   </div>
 </div>
@@ -493,9 +494,13 @@ function renderBriefs() {
     const open = S.openBrief[b.video_id];
     const img = safeUrl(b.image);
     return `<div class="bitem">
-      <button class="bthumb" data-bvid="${esc(b.video_id)}" data-bstart="0" aria-label="Katso video: ${esc(b.video_title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${fmtDur(b.duration)}</span></button>
-      <span class="nmeta">${esc(b.channel)} <span>· ${ago(b.published)} · ${esc(b.video_title)}</span></span>
-      <span class="ntitle" style="font-size:18px">${esc(b.title)}</span>
+      <div class="bhead">
+        <button class="bthumb" data-bvid="${esc(b.video_id)}" data-bstart="0" aria-label="Katso video: ${esc(b.video_title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${fmtDur(b.duration)}</span></button>
+        <div class="bhtxt">
+          <span class="nmeta">${esc(b.channel)} <span>· ${ago(b.published)}</span></span>
+          <span class="ntitle" style="font-size:17px">${esc(b.title)}</span>
+        </div>
+      </div>
       <span class="blead">${esc(b.lead)}</span>
       ${open ? `
         ${(b.sections || []).map(x => `<div class="bsec"><h4>${x.start != null ? `<button class="ts" data-bvid="${esc(b.video_id)}" data-bstart="${Number(x.start) || 0}" aria-label="Katso kohdasta ${fmtTs(x.start)}">${fmtTs(x.start)}</button>` : ''}${esc(x.heading)}</h4><p>${esc(x.text)}</p></div>`).join('')}
