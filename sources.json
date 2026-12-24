@@ -341,19 +341,23 @@
     ]
   },
   "briefs": {
-    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin Flash-malli. min_minutes: lyhyempiä videoita ei tiivistetä. max_per_run: montako uutta jaksoa yhdellä ajolla.",
+    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin vakaa Flash-malli. Kanavakohtaisesti: min_minutes / max_minutes = pituusrajat, title_include = otsikossa pitää olla jokin sanoista, topic = aihe (myöhempää aihejakoa varten). daily_minutes = päiväbudjetti (ilmainen kiintiö 8 h). time_budget_minutes = tiivistykseen käytettävä aika yhdellä ajolla (GitHubin raja 20 min).",
     "language": "fi",
     "model": "auto",
-    "lookback_days": 30,
+    "lookback_days": 7,
     "max_per_run": 2,
+    "time_budget_minutes": 9,
     "keep": 80,
+    "daily_minutes": 450,
     "channels": [
-      {
-        "id": "insider-russia",
-        "name": "Inside Russia",
-        "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA",
-        "min_minutes": 10
-      }
+      {"id": "insider-russia", "name": "Inside Russia", "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA", "min_minutes": 10, "topic": "Geopolitiikka"},
+      {"id": "fiia", "name": "UPI / FIIA", "channel_id": "UC0BvfjfuD7-rGamYi5TsD8A", "min_minutes": 10, "max_minutes": 120, "topic": "Geopolitiikka"},
+      {"id": "perun", "name": "Perun", "channel_id": "UCC3ehuUksTyQ7bbjGntmx3Q", "min_minutes": 10, "topic": "Geopolitiikka"},
+      {"id": "carnegie", "name": "Carnegie Endowment", "channel_id": "UCDeDd29TrRzAkSKXBCtGhxA", "min_minutes": 10, "max_minutes": 120, "title_include": ["russia", "russian", "ukrain", "kremlin", "putin", "europe", "eu ", "nato", "sanction", "economy", "economic", "energy", "trade", "china", "baltic", "nordic", "finland", "arctic", "war"], "topic": "Geopolitiikka"},
+      {"id": "chatham-house", "name": "Chatham House", "channel_id": "UCWrBgaGjj6k5ZrTxbZzd0Og", "min_minutes": 10, "max_minutes": 120, "title_include": ["russia", "russian", "ukrain", "kremlin", "putin", "europe", "eu ", "nato", "sanction", "economy", "economic", "energy", "trade", "china", "baltic", "nordic", "finland", "arctic", "war"], "topic": "Geopolitiikka"},
+      {"id": "iiss", "name": "IISS", "channel_id": "UCYygxNuTTlq2neh6Fu6rP4Q", "min_minutes": 10, "max_minutes": 120, "title_include": ["russia", "russian", "ukrain", "kremlin", "putin", "europe", "eu ", "nato", "sanction", "economy", "economic", "energy", "trade", "china", "baltic", "nordic", "finland", "arctic", "war", "defence", "defense", "military"], "topic": "Geopolitiikka"},
+      {"id": "bruegel", "name": "Bruegel", "channel_id": "UCDkNT77ZIUwhoP7wZwedJWQ", "min_minutes": 10, "max_minutes": 120, "topic": "Geopolitiikka"},
+      {"id": "csis", "name": "CSIS", "channel_id": "UCr5jq6MC_VCe1c5ciIZtk_w", "min_minutes": 10, "max_minutes": 120, "title_include": ["russia", "russian", "ukrain", "kremlin", "putin", "europe", "nato", "sanction", "energy", "economic", "economy", "trade war", "tariff", "arctic", "baltic", "nordic"], "topic": "Geopolitiikka"}
     ]
   }
 }
