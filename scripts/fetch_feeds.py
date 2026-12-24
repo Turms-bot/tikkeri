@@ -590,8 +590,11 @@ def main():
     if cfg.get("news"):
         try:
             got, news_status = fetch_news(cfg["news"], log, sets)
-            if got:
-                news = got
+            failed_src = {f["name"] for f in cfg["news"].get("feeds", [])
+                          for st in news_status if st["id"] == f["id"] and not st["ok"]}
+            keep = [n for n in news if n.get("source") in failed_src]  # vanhat jutut epäonnistuneista lähteistä
+            if got or keep:
+                news = sorted(got + keep, key=lambda x: x.get("published") or "", reverse=True)[: cfg["news"].get("max_items", 60)]
         except Exception as ex:  # noqa: BLE001
             log(f"Uutiset epäonnistui: {ex}")
 

@@ -7,6 +7,7 @@ vain kerran; epäonnistunutta yritetään enintään kolme kertaa.
 import json
 import os
 import re
+import time
 import urllib.parse
 from datetime import timedelta
 
@@ -57,12 +58,13 @@ def _ts_to_sec(ts):
     return sec
 
 
-def pick_model(get_json, key, wanted):
-    """'auto' = uusin saatavilla oleva Flash-malli, joka tukee generateContentia."""
+def pick_models(get_json, key, wanted):
+    """Palauttaa mallit paremmuusjärjestyksessä. 'auto' = vakaat Flash-mallit uusimmasta alkaen;
+    jos yksi on ruuhkautunut, kokeillaan seuraavaa."""
     if wanted and wanted != "auto":
-        return wanted
+        return [wanted] if isinstance(wanted, str) else list(wanted)
     data = get_json(GEMINI + "models?pageSize=200&key=" + urllib.parse.quote(key))
-    best = None
+    found = []
     for m in data.get("models", []):
         name = m.get("name", "").replace("models/", "")
         if "generateContent" not in m.get("supportedGenerationMethods", []):
@@ -72,9 +74,34 @@ def pick_model(get_json, key, wanted):
         ver = tuple(int(x) for x in re.findall(r"\d+", name.split("flash")[0])[:2]) or (0,)
         preview = "preview" in name
         score = (not preview, ver, -len(name))  # vakaa versio ennen previewta
-        if best is None or score > best[0]:
-            best = (score, name)
-    return best[1] if best else "gemini-2.5-flash"
+        found.append((score, name))
+    found.sort(reverse=True)
+    names = [n for _, n in found][:4]
+    return names or ["gemini-2.5-flash"]
+
+
+TRANSIENT = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "timed out", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
+
+
+def summarize_any(post_json, key, models, url, lang, log):
+    """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen."""
+    last = None
+    for m in models:
+        for attempt in range(2):
+            try:
+                return summarize(post_json, key, m, url, lang), m
+            except Exception as ex:  # noqa: BLE001
+                last = ex
+                msg = str(ex)
+                if any(t in msg for t in TRANSIENT):
+                    log(f"  {m} ruuhkautunut, {'odotetaan' if attempt == 0 else 'vaihdetaan mallia'}")
+                    if attempt == 0:
+                        time.sleep(20)
+                    continue
+                if "HTTP 404" in msg or "not found" in msg.lower() or "not supported" in msg.lower():
+                    break  # malli ei käy, seuraava
+                raise
+    raise last
 
 
 def summarize(post_json, key, model, url, lang):
@@ -102,6 +129,10 @@ def summarize(post_json, key, model, url, lang):
         "claims": [str(c)[:400] for c in out.get("claims", [])][:6],
         "people": [str(p)[:120] for p in out.get("people", [])][:10],
     }
+
+
+def _fails(f):
+    return f if isinstance(f, int) else (f or {}).get("n", 0)
 
 
 def run(cfg, root, helpers, log):
@@ -135,7 +166,7 @@ def run(cfg, root, helpers, log):
             log(f"Sähkeet {ch['id']}: {ex}")
             continue
         new = [v for v in vids if v["media"] not in done and v["published"] and v["published"] >= since
-               and store["failed"].get(v["media"], 0) < 3]
+               and _fails(store["failed"].get(v["media"])) < 3]
         if not new:
             continue
         det = h["yt_video_details"]([v["media"] for v in new], ykey)
@@ -148,18 +179,25 @@ def run(cfg, root, helpers, log):
     if not todo:
         return store, path, False
 
-    model = pick_model(h["get_json"], gkey, cfg.get("model", "auto"))
-    log(f"Sähkeet: {len(todo)} uutta jaksoa, malli {model}")
+    models = pick_models(h["get_json"], gkey, cfg.get("model", "auto"))
+    log(f"Sähkeet: {len(todo)} uutta jaksoa, mallit {', '.join(models)}")
     changed = False
-    todo.sort(key=lambda cv: cv[1]["published"])  # vanhin ensin
+    todo.sort(key=lambda cv: cv[1]["published"], reverse=True)  # uusin ensin
     for ch, v in todo[: cfg.get("max_per_run", 2)]:
         try:
-            s = summarize(h["post_json"], gkey, model, v["url"], cfg.get("language", "fi"))
+            s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log)
             if not s["title"] or not s["lead"]:
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
-            store["failed"][v["media"]] = store["failed"].get(v["media"], 0) + 1
-            log(f"Sähkeet: {v['media']} epäonnistui: {str(ex)[:300]}")
+            msg = str(ex)[:300]
+            f = store["failed"].get(v["media"], {})
+            f = {"n": f, "error": ""} if isinstance(f, int) else f
+            if not any(t in msg for t in TRANSIENT):
+                f["n"] = f.get("n", 0) + 1  # ruuhka ei kuluta yrityksiä
+            f["error"] = msg
+            f["at"] = h["iso"](h["now_utc"]())
+            store["failed"][v["media"]] = f
+            log(f"Sähkeet: {v['media']} epäonnistui: {msg}")
             changed = True
             continue
         store["items"].append({
