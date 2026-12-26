@@ -404,6 +404,10 @@ def fetch_news(cfg, log, sets=None):
             cat_ok = cat and cat in [c.lower() for c in f.get("categories", [])]
             if stems and not cat_ok and not keyword_match(title + " " + summ, stems):
                 continue
+            exc = f.get("exclude")
+            exc = (sets or {}).get(exc, exc) if isinstance(exc, str) else exc
+            if exc and keyword_match(title, exc):
+                continue
             if summ.lower().startswith(title.lower()[:40]):
                 summ = ""
             out.append({"title": title, "summary": summ, "url": link, "source": f["name"],
@@ -598,8 +602,20 @@ def main():
         except Exception as ex:  # noqa: BLE001
             log(f"Uutiset epäonnistui: {ex}")
 
+    # Viranomaistiedotteet (Puolustusvoimat, Rajavartiolaitos): näytetään sellaisenaan
+    official, official_status = prev.get("official", []), []
+    if cfg.get("official"):
+        try:
+            got, official_status = fetch_news(cfg["official"], log, sets)
+            if got:
+                official = got
+        except Exception as ex:  # noqa: BLE001
+            log(f"Tiedotteet epäonnistui: {ex}")
+
     out = {
         "generated_at": iso(now_utc()),
+        "official": official,
+        "official_status": official_status,
         "news": news,
         "news_status": news_status,
         "items": final,
@@ -614,7 +630,7 @@ def main():
         try:
             import briefs
             store, bpath, changed = briefs.run(cfg["briefs"], ROOT, {
-                "get_json": get_json, "post_json": post_json, "fetch_youtube_api": fetch_youtube_api,
+                "get": get, "get_json": get_json, "post_json": post_json, "fetch_youtube_api": fetch_youtube_api,
                 "yt_video_details": yt_video_details, "now_utc": now_utc, "iso": iso, "parse_date": parse_date,
             }, log)
             if changed or not os.path.exists(bpath):

@@ -4,10 +4,15 @@ Kutsutaan fetch_feeds.py:stä. Tarvitsee ympäristömuuttujat GEMINI_API_KEY ja
 YT_API_KEY. Tallentaa tiedostoon data/briefs.json. Jokainen video tiivistetään
 vain kerran; epäonnistunutta yritetään enintään kolme kertaa.
 """
+import base64
+import hashlib
+import html as htmlmod
 import json
 import os
 import re
 import time
+import xml.etree.ElementTree as ET
+from urllib.parse import urljoin
 import urllib.parse
 from datetime import timedelta
 
@@ -44,6 +49,28 @@ Return JSON only:
   "people": ["'Name – role' for speakers and central figures"]
 }
 Make 3-7 sections depending on length."""
+
+
+PROMPT_ART_FI = """Olet kokenut suomalainen uutistoimittaja. Lue alla oleva artikkeli tai raportti ja kirjoita siitä tiivistelmä suomalaiselle lukijalle.
+
+Kieli: sujuvaa, luontevaa ja huoliteltua yleiskieltä kuin STT:n tai Ylen uutisessa. Vältä anglismeja ja käännöskieltä. Venäläiset nimet suomalaisen translitteroinnin mukaan.
+
+Lähdekritiikki: erottele tosiasiat kirjoittajan arvioista ja ennusteista, ja kirjoita arviot niin, että lukija näkee kenen ne ovat ("kirjoittajan mukaan", "raportin arvion mukaan"). Älä lisää mitään, mitä tekstissä ei sanota. Jos et ole varma nimestä tai luvusta, jätä se pois.
+
+Palauta pelkkä JSON:
+{
+  "title": "uutismainen otsikko, enintään 90 merkkiä",
+  "lead": "ingressi: 2–3 virkettä tekstin aiheesta ja pääviestistä",
+  "sections": [{"heading": "lyhyt väliotsikko", "text": "3–5 virkettä"}],
+  "claims": ["3–5 keskeisintä väitettä tai arviota, kukin yhtenä virkkeenä ja omistettuna kirjoittajalle"],
+  "people": ["tekstin kirjoittajat ja keskeiset henkilöt muodossa 'Nimi – rooli'"]
+}
+Lyhyestä tekstistä tee 1–3 osiota, pitkästä raportista 3–7."""
+
+PROMPT_ART_EN = """You are an experienced news editor. Read the article or report below and summarise it.
+Write clear news English. Separate facts from the author's assessments and attribute them. Do not add anything not in the text.
+Return JSON only: {"title": "...", "lead": "2-3 sentences", "sections": [{"heading": "...", "text": "3-5 sentences"}], "claims": ["3-5 attributed claims"], "people": ["'Name – role'"]}
+Short text: 1-3 sections; long report: 3-7."""
 
 
 def _ts_to_sec(ts):
@@ -83,7 +110,7 @@ def pick_models(get_json, key, wanted):
 TRANSIENT = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "timed out", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
 
 
-def summarize_any(post_json, key, models, url, lang, log, deadline):
+def summarize_any(post_json, key, models, url, lang, log, deadline, article=None):
     """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen.
     deadline = time.monotonic()-hetki, jonka jälkeen uutta yritystä ei aloiteta."""
     last = None
@@ -93,7 +120,7 @@ def summarize_any(post_json, key, models, url, lang, log, deadline):
             if left < 90:
                 raise last or TimeoutError("aikaraja täynnä (timed out)")
             try:
-                return summarize(post_json, key, m, url, lang, timeout=min(240, left - 30)), m
+                return summarize(post_json, key, m, url, lang, timeout=min(240, left - 30), article=article), m
             except Exception as ex:  # noqa: BLE001
                 last = ex
                 msg = str(ex)
@@ -108,12 +135,18 @@ def summarize_any(post_json, key, models, url, lang, log, deadline):
     raise last
 
 
-def summarize(post_json, key, model, url, lang, timeout=240):
+def summarize(post_json, key, model, url, lang, timeout=240, article=None):
+    if article is None:
+        parts = [{"file_data": {"file_uri": url, "mime_type": "video/*"}},
+                 {"text": PROMPT_FI if lang == "fi" else PROMPT_EN}]
+    else:
+        parts = [{"text": PROMPT_ART_FI if lang == "fi" else PROMPT_ART_EN}]
+        if article.get("pdf"):
+            parts.append({"inline_data": {"mime_type": "application/pdf", "data": base64.b64encode(article["pdf"]).decode()}})
+        if article.get("text"):
+            parts.append({"text": "ARTIKKELI:\n" + article["text"][:60000]})
     body = {
-        "contents": [{"parts": [
-            {"file_data": {"file_uri": url, "mime_type": "video/*"}},
-            {"text": PROMPT_FI if lang == "fi" else PROMPT_EN},
-        ]}],
+        "contents": [{"parts": parts}],
         "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
     }
     res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key}, timeout=timeout)
@@ -133,6 +166,161 @@ def summarize(post_json, key, model, url, lang, timeout=240):
         "claims": [str(c)[:400] for c in out.get("claims", [])][:6],
         "people": [str(p)[:120] for p in out.get("people", [])][:10],
     }
+
+
+# ---------- Artikkelit ----------
+
+def _strip(s):
+    s = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", s or "")
+    s = re.sub(r"<[^>]+>", " ", s)
+    return re.sub(r"\s+", " ", htmlmod.unescape(s)).strip()
+
+
+def _meta(page, prop):
+    m = re.search(r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % re.escape(prop), page) or \
+        re.search(r'<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="%s"' % re.escape(prop), page)
+    return htmlmod.unescape(m.group(1)) if m else None
+
+
+def _page_info(get, url, parse_date):
+    """Hakee artikkelisivun: otsikko, päivä, kuva, teksti kappaleista ja mahdollinen PDF-linkki."""
+    page = get(url).decode("utf-8", "replace")
+    title = _meta(page, "og:title") or _strip((re.search(r"(?is)<h1[^>]*>(.*?)</h1>", page) or re.search(r"(?is)<title>(.*?)</title>", page) or [None, ""])[1])
+    date = None
+    for cand in (_meta(page, "article:published_time"), _meta(page, "date"),
+                 (re.search(r'"datePublished"\s*:\s*"([^"]+)"', page) or [None, None])[1]):
+        date = parse_date(cand) if cand else None
+        if date:
+            break
+    if not date:
+        m = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b", page)
+        if m:
+            date = parse_date(f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}T08:00:00Z")
+    paras = [_strip(p) for p in re.findall(r"(?is)<p[^>]*>(.*?)</p>", page)]
+    text = "\n".join(p for p in paras if len(p) > 60)
+    pdf = re.search(r'href="([^"]+\.pdf)"', page)
+    return {"title": _strip(title), "published": date, "image": _meta(page, "og:image"),
+            "text": text, "pdf_url": urljoin(url, pdf.group(1)) if pdf else None}
+
+
+def collect_articles(src, h, get, store, since):
+    """Palauttaa listan uusia artikkeleita: {id, url, title, published, image, text, pdf}."""
+    seen = set(store.setdefault("seen_articles", []))
+    out = []
+    kind = src.get("type", "rss")
+    if kind == "rss":
+        root = ET.fromstring(get(src["url"]))
+        for it in list(root.iter("item"))[: src.get("max_items", 15)]:
+            url = (it.findtext("link") or "").strip()
+            if not url or url in seen:
+                continue
+            body = it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or it.findtext("description") or ""
+            out.append({"url": url, "title": _strip(it.findtext("title")), "published": h["parse_date"](it.findtext("pubDate")),
+                        "text": _strip(re.sub(r"(?i)</p>", "\n", body)), "image": None})
+    elif kind == "wp_json":
+        for p in get_json_safe(h, src["url"]):
+            url = p.get("link", "")
+            if src.get("link_prefix") and not url.startswith(src["link_prefix"]):
+                continue
+            if url in seen:
+                continue
+            out.append({"url": url, "title": _strip(p.get("title", {}).get("rendered")),
+                        "published": h["parse_date"](p.get("date_gmt", p.get("date", "")) + ("Z" if p.get("date_gmt") else "")),
+                        "text": _strip(p.get("content", {}).get("rendered")), "image": None, "fetch_page": True})
+    elif kind == "html_list":
+        page = get(src["url"]).decode("utf-8", "replace")
+        links = []
+        for m in re.finditer(src["link_regex"], page):
+            u = urljoin(src["url"], htmlmod.unescape(m.group(1)))
+            if u not in links:
+                links.append(u)
+        for u in links[: src.get("max_items", 8)]:
+            if u not in seen:
+                out.append({"url": u, "fetch_page": True})
+    words = [w.lower() for w in src.get("title_include", [])]
+    res = []
+    for a in out:
+        if a.get("fetch_page") or len(a.get("text", "")) < 1500:
+            try:
+                info = _page_info(get, a["url"], h["parse_date"])
+                for k in ("title", "published", "image"):
+                    if not a.get(k) and info.get(k):
+                        a[k] = info[k]
+                if len(info["text"]) > len(a.get("text", "")):
+                    a["text"] = info["text"] if not a.get("text") else a["text"] + "\n" + info["text"]
+                if src.get("pdf") and info.get("pdf_url"):
+                    a["pdf_url"] = info["pdf_url"]
+            except Exception:  # noqa: BLE001
+                pass
+        store["seen_articles"].append(a["url"])
+        if not a.get("published") or a["published"] < since:
+            continue  # vanha: merkitty nähdyksi, ei tiivistetä
+        if words and not any(re.search(r"(?<![\w])" + re.escape(w), (a.get("title") or "").lower()) for w in words):
+            continue
+        a["id"] = "art:" + hashlib.sha1(a["url"].encode()).hexdigest()[:16]
+        res.append(a)
+    store["seen_articles"] = store["seen_articles"][-800:]
+    return res
+
+
+def get_json_safe(h, url):
+    try:
+        return h["get_json"](url)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def run_articles(cfg, store, h, models, gkey, deadline, log):
+    get = h["get"]
+    done = {b["video_id"] for b in store["items"]}
+    since = h["now_utc"]() - timedelta(days=cfg.get("lookback_days", 7))
+    todo = []
+    for src in cfg.get("articles", []):
+        if src.get("enabled") is False:
+            continue
+        try:
+            arts = collect_articles(src, h, get, store, since)
+        except Exception as ex:  # noqa: BLE001
+            log(f"Artikkelit {src['id']}: {str(ex)[:200]}")
+            continue
+        todo += [(src, a) for a in arts if a["id"] not in done]
+    if not todo:
+        return False
+    log(f"Artikkelit: {len(todo)} uutta")
+    changed = False
+    todo.sort(key=lambda sa: sa[1]["published"], reverse=True)
+    for src, a in todo[: cfg.get("articles_per_run", 4)]:
+        if deadline - time.monotonic() < 90:
+            break
+        if a.get("pdf_url"):
+            try:
+                data = get(a["pdf_url"])
+                if len(data) < 15 * 1024 * 1024:
+                    a["pdf"] = data
+            except Exception:  # noqa: BLE001
+                pass
+        if len(a.get("text", "")) < 300 and not a.get("pdf"):
+            store["seen_articles"].append(a["url"])
+            continue
+        try:
+            s, model = summarize_any(h["post_json"], gkey, models, a["url"], cfg.get("language", "fi"), log, deadline,
+                                     article={"text": a.get("text"), "pdf": a.get("pdf")})
+            if not s["title"] or not s["lead"]:
+                raise ValueError("tyhjä tiivistelmä")
+        except Exception as ex:  # noqa: BLE001
+            log(f"Artikkeli epäonnistui {a['url']}: {str(ex)[:200]}")
+            continue
+        for x in s["sections"]:
+            x["start"] = None
+        store["items"].append({
+            "video_id": a["id"], "kind": "article", "url": a["url"], "channel": src["name"], "channel_id": "src:" + src["id"],
+            "video_title": a.get("title", ""), "image": a.get("image"), "published": h["iso"](a["published"]),
+            "duration": 0, "lang": cfg.get("language", "fi"), "model": model, "topic": src.get("topic", ""),
+            "source_pdf": bool(a.get("pdf")), "created_at": h["iso"](h["now_utc"]()), **s,
+        })
+        changed = True
+        log(f"Artikkeli tiivistetty: {a.get('title', '')[:60]}")
+    return changed
 
 
 def _fails(f):
@@ -159,6 +347,7 @@ def run(cfg, root, helpers, log):
 
     # Aihe määräytyy kanavan nykyisen asetuksen mukaan (kanavan voi siirtää aiheesta toiseen)
     topic_of = {c["channel_id"]: c.get("topic", "") for c in cfg.get("channels", [])}
+    topic_of.update({"src:" + a["id"]: a.get("topic", "") for a in cfg.get("articles", [])})
     for b in store["items"]:
         if b.get("channel_id") in topic_of:
             b["topic"] = topic_of[b["channel_id"]]
@@ -193,8 +382,23 @@ def run(cfg, root, helpers, log):
                 continue
             v["duration"] = d["duration"]
             todo.append((ch, v))
+    deadline = time.monotonic() + cfg.get("time_budget_minutes", 9) * 60
+    models_cache = []
+
+    def models():
+        if not models_cache:
+            models_cache.extend(pick_models(h["get_json"], gkey, cfg.get("model", "auto")))
+        return models_cache
+
+    art_changed = False
+    if cfg.get("articles"):
+        try:
+            art_changed = run_articles(cfg, store, h, models(), gkey, time.monotonic() + cfg.get("articles_time_minutes", 3) * 60, log)
+        except Exception as ex:  # noqa: BLE001
+            log(f"Artikkelit epäonnistui: {str(ex)[:200]}")
     if not todo:
-        return store, path, False
+        store["items"].sort(key=lambda b: b.get("published") or "", reverse=True)
+        return store, path, art_changed
 
     # Päiväbudjetti: ilmainen kiintiö on 8 h YouTube-videota vuorokaudessa
     today = h["iso"](h["now_utc"]())[:10]
@@ -202,13 +406,12 @@ def run(cfg, root, helpers, log):
     budget = cfg.get("daily_minutes", 450) * 60
     if used >= budget:
         log(f"Sähkeet: päiväbudjetti täynnä ({used // 60} min), jatketaan huomenna")
-        return store, path, False
+        return store, path, art_changed
 
-    models = pick_models(h["get_json"], gkey, cfg.get("model", "auto"))
+    models = models()
     log(f"Sähkeet: {len(todo)} uutta jaksoa, mallit {', '.join(models)}")
-    changed = False
+    changed = art_changed
     todo.sort(key=lambda cv: cv[1]["published"], reverse=True)  # uusin ensin
-    deadline = time.monotonic() + cfg.get("time_budget_minutes", 9) * 60
     for ch, v in todo[: cfg.get("max_per_run", 2)]:
         if deadline - time.monotonic() < 120:
             log("Sähkeet: ajon aikaraja täynnä, loput seuraavalla ajolla")
