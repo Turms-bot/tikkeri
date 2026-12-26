@@ -106,6 +106,12 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .bthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .bthumb .tag{right:3px;bottom:3px;font-size:10px;padding:1px 4px;border-radius:4px}
 .bhtxt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.bthumb.art{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.bthumb.art img{position:absolute;inset:0}
+.offbox{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#1F1B16;padding:12px 14px;margin:4px 0 8px}
+.offitem{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.offitem:first-of-type{border-top:0}
+.offt{font-size:14px;font-weight:600;line-height:1.35;color:var(--hi)}
 .blead{font-size:15px;line-height:1.55;color:var(--text)}
 .bmore{align-self:flex-start}
 .bsec{display:flex;flex-direction:column;gap:4px;padding:8px 0}
@@ -225,7 +231,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '';
 const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const color = s => COLORS[hash(s) % COLORS.length];
-const initials = s => { const w = String(s || '?').split(/[\s·|]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); };
+const initials = s => { const w = String(s || '?').split(/[^A-Za-z0-9ÅÄÖåäö]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); };
 function fmtDur(sec) {
   if (sec == null || isNaN(sec)) return '';
   sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
@@ -498,14 +504,25 @@ function renderBriefs() {
   if (!topics.includes(S.btopic)) S.btopic = topics[0] || '';
   $('bChips').innerHTML = topics.length > 1 ? topics.map(t => `<button class="chip${S.btopic === t ? ' on' : ''}" data-btopic="${esc(t)}">${esc(t)} <span style="opacity:.6">${S.briefs.filter(b => topicOf(b) === t).length}</span></button>`).join('') : '';
   const list = S.briefs.filter(b => topicOf(b) === S.btopic);
-  $('bList').innerHTML = list.length ? list.map(b => {
+  const off = S.btopic === 'Turvallisuus' ? (S.data?.official || []) : [];
+  const offShown = S.showOff ? off : off.slice(0, 4);
+  const offHtml = off.length ? `<div class="offbox">
+      <p class="bh" style="margin:0 0 4px">Viranomaistiedotteet</p>
+      ${offShown.map(n => `<a class="offitem" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"><span class="nmeta">${esc(n.source)} <span>· ${ago(n.published)}</span></span><span class="offt">${esc(n.title)}</span></a>`).join('')}
+      ${off.length > 4 ? `<button class="chip" data-offtoggle style="align-self:flex-start;margin-top:6px">${S.showOff ? 'Näytä vähemmän' : `Näytä kaikki (${off.length})`}</button>` : ''}
+    </div>` : '';
+  $('bList').innerHTML = offHtml + (list.length ? list.map(b => {
     const open = S.openBrief[b.video_id];
     const img = safeUrl(b.image);
+    const art = b.kind === 'article';
+    const thumb = art
+      ? `<a class="bthumb art" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener" aria-label="Avaa artikkeli: ${esc(b.video_title)}" style="background:${color(b.channel)}"><span class="ini" style="font-size:18px">${esc(initials(b.channel))}</span>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${b.source_pdf ? 'PDF' : 'Teksti'}</span></a>`
+      : `<button class="bthumb" data-bvid="${esc(b.video_id)}" data-bstart="0" aria-label="Katso video: ${esc(b.video_title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${fmtDur(b.duration)}</span></button>`;
     return `<div class="bitem">
       <div class="bhead">
-        <button class="bthumb" data-bvid="${esc(b.video_id)}" data-bstart="0" aria-label="Katso video: ${esc(b.video_title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${fmtDur(b.duration)}</span></button>
+        ${thumb}
         <div class="bhtxt">
-          <span class="nmeta">${esc(b.channel)} <span>· ${ago(b.published)}</span></span>
+          <span class="nmeta">${art ? 'Artikkeli · ' : ''}${esc(b.channel)} <span>· ${ago(b.published)}</span></span>
           <span class="ntitle" style="font-size:17px">${esc(b.title)}</span>
         </div>
       </div>
@@ -514,10 +531,11 @@ function renderBriefs() {
         ${(b.sections || []).map(x => `<div class="bsec"><h4>${x.start != null ? `<button class="ts" data-bvid="${esc(b.video_id)}" data-bstart="${Number(x.start) || 0}" aria-label="Katso kohdasta ${fmtTs(x.start)}">${fmtTs(x.start)}</button>` : ''}${esc(x.heading)}</h4><p>${esc(x.text)}</p></div>`).join('')}
         ${(b.claims || []).length ? `<p class="bh">Keskeiset väitteet</p><ul class="bul">${b.claims.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
         ${(b.people || []).length ? `<p class="bh">Henkilöt</p><ul class="bul">${b.people.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+        ${art ? `<a class="chip bmore" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--acc)">Lue alkuperäinen ↗</a>` : ''}
         <button class="chip bmore" data-btoggle="${esc(b.video_id)}">Pienennä</button>`
       : `<button class="chip bmore" data-btoggle="${esc(b.video_id)}">Lue koko tiivistelmä</button>`}
     </div>`;
-  }).join('') : '<p class="empty">Ei tiivistelmiä vielä. Uusi jakso tiivistetään, kun se ilmestyy.</p>';
+  }).join('') : '<p class="empty">Ei tiivistelmiä vielä. Uusi jakso tiivistetään, kun se ilmestyy.</p>');
 }
 function openBriefs() {
   renderBriefs(); $('bdrawer').classList.add('open'); $('bClose').focus();
@@ -528,6 +546,7 @@ $('briefBtn').onclick = openBriefs;
 $('bClose').onclick = closeBriefs;
 $('bdrawer').addEventListener('click', e => {
   if (e.target.id === 'bdrawer') return closeBriefs();
+  if (e.target.closest('[data-offtoggle]')) { S.showOff = !S.showOff; renderBriefs(); return; }
   const tp = e.target.closest('[data-btopic]');
   if (tp) { S.btopic = tp.dataset.btopic; store.set('btopic', S.btopic); renderBriefs(); return; }
   const t = e.target.closest('[data-btoggle]');

@@ -195,6 +195,76 @@
       "hintasota",
       "asuntojen hin",
       "inflaatio"
+    ],
+    "turva_fi": [
+      "ilmatila",
+      "alueloukkau",
+      "loukkau",
+      "rajan",
+      "raja-",
+      "rajalla",
+      "lennok",
+      "drooni",
+      "drone",
+      "torju",
+      "venäj",
+      "nato",
+      "itämer",
+      "suomenlah",
+      "kaapeli",
+      "häirin",
+      "gps",
+      "hybridi",
+      "sotilaallis",
+      "harjoitu",
+      "merivoim",
+      "ilmavoim",
+      "maavoim",
+      "sabot",
+      "vaurio",
+      "esitutkin",
+      "alus",
+      "liittolai",
+      "puolustusyhteisty"
+    ],
+    "turva_julkaisut": [
+      "venäj",
+      "russia",
+      "puolust",
+      "defen",
+      "nato",
+      "turvallisuu",
+      "security",
+      "sota",
+      "war",
+      "itämer",
+      "baltic",
+      "ukrain",
+      "hybrid",
+      "pohjois",
+      "nordic",
+      "arkt",
+      "arctic",
+      "raja",
+      "border",
+      "pakot",
+      "sanction",
+      "deterren",
+      "pelote"
+    ],
+    "tiedote_pois": [
+      "hae ",
+      "haku",
+      "rekrytoi",
+      "kurssi",
+      "juhla",
+      "kotiutta",
+      "varusmies",
+      "palkitse",
+      "konsertti",
+      "nimitet",
+      "komentaja vaihtuu",
+      "aloittaa tehtäv"
     ]
   },
   "sources": [
@@ -340,8 +410,31 @@
       }
     ]
   },
+  "official": {
+    "_ohje": "Viranomaistiedotteet Tiivistelmät-paneelin Turvallisuus-välilehdelle. Näytetään sellaisenaan ilman tekoälyä.",
+    "max_hours": 336,
+    "max_items": 30,
+    "per_source": 15,
+    "feeds": [
+      {
+        "id": "puolustusvoimat",
+        "name": "Puolustusvoimat",
+        "lang": "fi",
+        "rss": "https://puolustusvoimat.fi/ajankohtaista/-/asset_publisher/JIbSQ9miX9H6/rss",
+        "include": "turva_fi",
+        "exclude": "tiedote_pois"
+      },
+      {
+        "id": "rajavartiolaitos",
+        "name": "Rajavartiolaitos",
+        "lang": "fi",
+        "rss": "https://raja.fi/uutiset-ja-tiedotteet/-/asset_publisher/aCK7LggrYevU/rss",
+        "exclude": "tiedote_pois"
+      }
+    ]
+  },
   "briefs": {
-    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin vakaa Flash-malli. Kanavakohtaisesti: min_minutes / max_minutes = pituusrajat, title_include = otsikossa pitää olla jokin sanoista, topic = aihe; jokainen aihe saa oman välilehden Tiivistelmät-paneeliin. daily_minutes = päiväbudjetti (ilmainen kiintiö 8 h). time_budget_minutes = tiivistykseen käytettävä aika yhdellä ajolla (GitHubin raja 20 min).",
+    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin vakaa Flash-malli. Kanavakohtaisesti: min_minutes / max_minutes = pituusrajat, title_include = otsikossa pitää olla jokin sanoista, topic = aihe; jokainen aihe saa oman välilehden Tiivistelmät-paneeliin. daily_minutes = päiväbudjetti (ilmainen kiintiö 8 h). time_budget_minutes = tiivistykseen käytettävä aika yhdellä ajolla (GitHubin raja 20 min). articles = kirjoitetut lähteet (type: rss, html_list = listasivu + link_regex, wp_json = WordPress-rajapinta; pdf: true = tiivistetään PDF-raportti, jos sellainen on). articles_per_run = montako artikkelia yhdellä ajolla.",
     "language": "fi",
     "model": "auto",
     "lookback_days": 7,
@@ -349,6 +442,8 @@
     "time_budget_minutes": 9,
     "keep": 80,
     "daily_minutes": 450,
+    "articles_per_run": 4,
+    "articles_time_minutes": 3,
     "channels": [
       {"id": "insider-russia", "name": "Inside Russia", "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA", "min_minutes": 10, "topic": "Venäjä ja talous"},
       {"id": "fiia", "name": "UPI / FIIA", "channel_id": "UC0BvfjfuD7-rGamYi5TsD8A", "min_minutes": 10, "max_minutes": 120, "topic": "Venäjä ja talous"},
@@ -364,6 +459,12 @@
       {"id": "foi", "name": "FOI (Ruotsi)", "channel_id": "UCBmku8r5yqvlu9EBGHTEq0w", "min_minutes": 10, "max_minutes": 120, "topic": "Turvallisuus"},
       {"id": "folk-och-forsvar", "name": "Folk och Försvar", "channel_id": "UC9mZJYhlq3Z_aJr-ZXRok_A", "min_minutes": 10, "max_minutes": 120, "topic": "Turvallisuus"},
       {"id": "ui-sweden", "name": "Utrikespolitiska institutet", "channel_id": "UCubFHC3FeEfR-QU888VyQ9w", "min_minutes": 10, "max_minutes": 150, "topic": "Turvallisuus"}
+    ],
+    "articles": [
+      {"id": "bofit", "name": "BOFIT (Suomen Pankki)", "type": "html_list", "url": "https://www.bofit.fi/fi/seuranta/viikkokatsaus/", "link_regex": "href=\"(/fi/seuranta/viikkokatsaus/20\\d\\d/vw\\d+_\\d+/?)\"", "max_items": 8, "topic": "Venäjä ja talous"},
+      {"id": "re-russia", "name": "Re: Russia", "type": "rss", "url": "https://re-russia.net/feed-en.xml", "max_items": 10, "topic": "Venäjä ja talous"},
+      {"id": "carnegie-politika", "name": "Carnegie Politika", "type": "html_list", "url": "https://carnegieendowment.org/russia-eurasia/politika", "link_regex": "href=\"(/russia-eurasia/politika/20\\d\\d/\\d\\d/[a-z0-9-]+)\"", "max_items": 8, "topic": "Venäjä ja talous"},
+      {"id": "fiia-julkaisut", "name": "UPI / FIIA", "type": "wp_json", "url": "https://fiia.fi/wp-json/wp/v2/julkaisu?per_page=15", "link_prefix": "https://fiia.fi/julkaisu/", "pdf": true, "title_include": ["venäj", "russia", "puolust", "defen", "nato", "turvallisuu", "security", "sota", "war", "itämer", "baltic", "ukrain", "hybrid", "pohjois", "nordic", "arkt", "arctic", "raja", "border", "pakot", "sanction", "deterren", "pelote"], "topic": "Turvallisuus"}
     ]
   }
 }
