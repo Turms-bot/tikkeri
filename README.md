@@ -9,6 +9,8 @@ Talouspodcastit ja -videot yhdellä sivulla. Sivu on staattinen. GitHub Actions 
 | `index.html` | Itse sivu (välilehdet, suodattimet, soitin, video) |
 | `sources.json` | Lähteet ja suodatusasetukset. Tätä muokkaat, kun lisäät tai poistat lähteitä. |
 | `scripts/fetch_feeds.py` | Hakee syötteet ja kirjoittaa `data/feed.json`:n |
+| `scripts/briefs.py` | Sähkeet: pitkien YouTube-jaksojen tiivistelmät Geminillä |
+| `scripts/companies.py` | Yhtiölista, jolla jaksot jaetaan Talous- ja Yhtiöt-välilehdille |
 | `.github/workflows/update.yml` | Ajastus: ajaa skriptin tunnin välein |
 | `manifest.webmanifest`, `icon*` | Kotinäytön kuvake puhelimeen |
 
@@ -46,7 +48,13 @@ Avaa `sources.json` GitHubissa → kynäkuvake → muokkaa → *Commit changes*.
 - `"include": "talous_fi"` näyttää vain jaksot, joiden otsikossa tai kuvauksessa on talousaiheinen sana (sanalista on `keyword_sets`-kohdassa).
 - `"min_minutes": 10` piilottaa lyhyet videot (vaatii API-avaimen).
 - `"max_items": 12` rajaa näytettävien jaksojen määrän. Oletus on 10.
-- `"enabled": false` piilottaa lähteen poistamatta sitä. Valmiina pois päältä ovat Sijoituskästi ja Vain Talouselämää.
+- `"title_include": ["Sijoituspodi"]` näyttää vain jaksot, joiden otsikossa on jokin listan sanoista.
+- `"category": "yleinen"` vie lähteen kaikki jaksot Talous-välilehdelle; oletuksena (`auto`) jakso menee Yhtiöt-välilehdelle, jos sen otsikko käsittelee yhtä yhtiötä.
+- `"enabled": false` piilottaa lähteen poistamatta sitä.
+
+**Yhtiöt-välilehti:** jakso tunnistetaan yhtiökohtaiseksi, jos otsikon alussa on yhtiön nimi tai otsikossa on yksi yhtiö ja sana kuten tulos, osake, toimitusjohtaja tai Q3. Jos jokin yhtiö puuttuu, lisää se tiedostoon `scripts/companies.py`.
+
+**Tuplat:** jos sama jakso tulee sekä podcastina että YouTubeen, näytetään podcast ja soittimeen tulee Video-nappi.
 
 **Podcastin RSS-osoitteen löytää** hakemalla verkosta "podcastin nimi RSS", tai pyydä Claudea etsimään se.
 **YouTube-kanavan ID:n löytää** avaamalla kanavan sivun → *Lisää* (kuvauksen kohdalla) → *Jaa kanava* → *Kopioi kanavan tunnus*.
@@ -58,3 +66,16 @@ Löydöt-välilehden **Seuraa kanavaa** tallentuu vain kyseiseen selaimeen. Pysy
 - Kauppalehden Markkinaraatia ei näytä enää tulevan YouTubeen. Mukana on koko Kauppalehden kanava (yli 10 min videot) ja Pörssitoimitus-podcast.
 - Viisas Raha ja Puheenaihe haetaan podcastina, koska sama sisältö tulee myös YouTubeen ja muuten jaksot näkyisivät kahdesti.
 - Kuuntelukohta, kuunnellut jaksot ja toistonopeus tallentuvat selaimeen laitekohtaisesti.
+
+## Sähkeet (pitkien videoiden tiivistelmät)
+
+Kun seuratulle kanavalle tulee yli 10 minuutin jakso, Gemini katsoo sen ja kirjoittaa tiivistelmän: otsikon, ingressin, aiheittaiset osiot aikaleimoineen, keskeiset väitteet ja henkilöt. Tiivistelmät tallentuvat tiedostoon `data/briefs.json`, ja ne näkyvät Sähkeet-napin takana. Jokainen jakso tiivistetään vain kerran.
+
+Tarvitaan `GEMINI_API_KEY`-salaisuus (ilmainen avain: aistudio.google.com → Get API key). Kanavat ja kieli (`"language": "fi"` tai `"en"`) asetetaan `sources.json`:n kohdassa `briefs`. Uuden kanavan saa lisäämällä `channels`-listaan rivin, jossa on kanavan nimi ja `channel_id`.
+
+## Kirjoitetut analyysit ja viranomaistiedotteet
+
+`briefs.articles` hakee kirjoitettuja analyyseja (BOFIT, Re: Russia, Carnegie Politika, UPI:n julkaisut). Ne tiivistetään samaan muotoon kuin videot ja näkyvät Tiivistelmät-paneelissa merkinnällä *Artikkeli*. UPI:n julkaisuista tiivistetään PDF-raportti, jos sellainen on. Lähdetyypit: `rss`, `html_list` (listasivu + `link_regex`) ja `wp_json` (WordPress-rajapinta).
+- `json_api`: JSON-rajapinta (esim. Försvarsmaktenin uutiset), kentät määritellään `fields`-kohdassa.
+
+`official` hakee Puolustusvoimien ja Rajavartiolaitoksen tiedotteet. Ne näkyvät sellaisenaan Turvallisuus-välilehden yläosassa. Rekrytointi- ja juhlatiedotteet suodatetaan pois (`tiedote_pois`).

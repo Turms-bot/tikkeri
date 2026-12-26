@@ -264,7 +264,43 @@
       "konsertti",
       "nimitet",
       "komentaja vaihtuu",
-      "aloittaa tehtäv"
+      "aloittaa tehtäv",
+      "komentajaksi",
+      "johtajaksi",
+      "apulaiskomentaj",
+      "varusmieh",
+      "ylilento",
+      "kulkeminen",
+      "liikennejärjest",
+      "nimitys"
+    ],
+    "turva_sv": [
+      "ryss",
+      "nato",
+      "allierad",
+      "östersjön",
+      "gotland",
+      "kabel",
+      "drönare",
+      "luftrum",
+      "kränk",
+      "ubåt",
+      "hybrid",
+      "sabotage",
+      "beredskap",
+      "incident",
+      "tankfartyg",
+      "skuggflott",
+      "gränsöverskrid",
+      "säkerhetsläg",
+      "hot ",
+      "cyber",
+      "kaliningrad",
+      "baltikum",
+      "finland",
+      "lägesbild",
+      "skydd till sjöss",
+      "militär"
     ]
   },
   "sources": [
@@ -442,7 +478,7 @@
     "time_budget_minutes": 9,
     "keep": 80,
     "daily_minutes": 450,
-    "articles_per_run": 4,
+    "articles_per_run": 6,
     "articles_time_minutes": 3,
     "channels": [
       {"id": "insider-russia", "name": "Inside Russia", "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA", "min_minutes": 10, "topic": "Venäjä ja talous"},
@@ -462,9 +498,11 @@
     ],
     "articles": [
       {"id": "bofit", "name": "BOFIT (Suomen Pankki)", "type": "html_list", "url": "https://www.bofit.fi/fi/seuranta/viikkokatsaus/", "link_regex": "href=\"(/fi/seuranta/viikkokatsaus/20\\d\\d/vw\\d+_\\d+/?)\"", "max_items": 8, "topic": "Venäjä ja talous"},
-      {"id": "re-russia", "name": "Re: Russia", "type": "rss", "url": "https://re-russia.net/feed-en.xml", "max_items": 10, "topic": "Venäjä ja talous"},
+      {"id": "re-russia", "name": "Re: Russia", "type": "rss", "url": "https://re-russia.net/feed-en.xml", "max_items": 10, "topic": "Venäjä ja talous", "new_per_run": 3},
       {"id": "carnegie-politika", "name": "Carnegie Politika", "type": "html_list", "url": "https://carnegieendowment.org/russia-eurasia/politika", "link_regex": "href=\"(/russia-eurasia/politika/20\\d\\d/\\d\\d/[a-z0-9-]+)\"", "max_items": 8, "topic": "Venäjä ja talous"},
-      {"id": "fiia-julkaisut", "name": "UPI / FIIA", "type": "wp_json", "url": "https://fiia.fi/wp-json/wp/v2/julkaisu?per_page=15", "link_prefix": "https://fiia.fi/julkaisu/", "pdf": true, "title_include": ["venäj", "russia", "puolust", "defen", "nato", "turvallisuu", "security", "sota", "war", "itämer", "baltic", "ukrain", "hybrid", "pohjois", "nordic", "arkt", "arctic", "raja", "border", "pakot", "sanction", "deterren", "pelote"], "topic": "Turvallisuus"}
+      {"id": "fiia-julkaisut", "name": "UPI / FIIA", "type": "wp_json", "url": "https://fiia.fi/wp-json/wp/v2/julkaisu?per_page=15", "link_prefix": "https://fiia.fi/julkaisu/", "pdf": true, "title_include": ["venäj", "russia", "puolust", "defen", "nato", "turvallisuu", "security", "sota", "war", "itämer", "baltic", "ukrain", "hybrid", "pohjois", "nordic", "arkt", "arctic", "raja", "border", "pakot", "sanction", "deterren", "pelote"], "topic": "Turvallisuus"},
+      {"id": "forsvarsmakten", "name": "Försvarsmakten", "type": "json_api", "url": "https://www.forsvarsmakten.se/api/searchapi/get-news?lang=sv&skip=0&take=15&globalNews=true", "base": "https://www.forsvarsmakten.se", "items_path": "results", "fields": {"title": "heading", "summary": "teaserPreamble", "date": "publishDate", "url": "url"}, "title_include": ["ryss", "nato", "allierad", "östersjön", "gotland", "kabel", "drönare", "luftrum", "kränk", "ubåt", "hybrid", "sabotage", "beredskap", "incident", "tankfartyg", "skuggflott", "gränsöverskrid", "säkerhetsläg", "hot ", "cyber", "kaliningrad", "baltikum", "finland", "lägesbild", "skydd till sjöss", "militär"], "topic": "Turvallisuus"},
+      {"id": "kustbevakningen", "name": "Kustbevakningen", "type": "html_list", "url": "https://www.kustbevakningen.se/aktuellt/nyheter/", "link_regex": "href=\"(/aktuellt/nyheter/[a-z0-9-]+/)\"", "max_items": 10, "title_include": ["ryss", "nato", "allierad", "östersjön", "gotland", "kabel", "drönare", "luftrum", "kränk", "ubåt", "hybrid", "sabotage", "beredskap", "incident", "tankfartyg", "skuggflott", "gränsöverskrid", "säkerhetsläg", "hot ", "cyber", "kaliningrad", "baltikum", "finland", "lägesbild", "skydd till sjöss", "militär"], "topic": "Turvallisuus"}
     ]
   }
 }
