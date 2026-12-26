@@ -86,6 +86,7 @@ def clean_text(s, limit=280):
         return ""
     s = re.sub(r"<[^>]+>", " ", s)
     s = html.unescape(s)
+    s = re.sub(r"<[^>]+>", " ", s)  # syötteessä entiteetteinä olleet tagit (&lt;p&gt;)
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= limit else s[: limit - 1].rstrip() + "…"
 
@@ -155,7 +156,7 @@ def parse_date(s):
         d = parsedate_to_datetime(s)
     except (TypeError, ValueError):
         try:
-            d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+            d = datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", s.replace("Z", "+00:00")))
         except ValueError:
             return None
     if d.tzinfo is None:
@@ -411,6 +412,37 @@ def _feed_rows(f):
             for it in root.iter("item")]
 
 
+def translate_official(items, prev, cfg, log):
+    """Kääntää muunkieliset (esim. ruotsinkieliset) tiedotteet suomeksi Geminillä.
+    Käännökset otetaan talteen, joten sama tiedote käännetään vain kerran."""
+    cache = {p["url"]: p for p in prev if p.get("title_orig")}
+    todo = []
+    for it in items:
+        if it.get("lang", "fi") == "fi":
+            continue
+        c = cache.get(it["url"])
+        if c and c["title_orig"] == it["title"]:
+            it.update(title_orig=c["title_orig"], summary_orig=c.get("summary_orig", ""),
+                      title=c["title"], summary=c.get("summary", ""), translated=c.get("translated"))
+        else:
+            todo.append(it)
+    gkey = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not todo or not gkey:
+        return items
+    try:
+        import briefs
+        models = briefs.pick_models(get_json, gkey, cfg.get("briefs", {}).get("model", "auto"))
+        res = briefs.translate_fi(post_json, gkey, models, [{"title": t["title"], "summary": t.get("summary", "")} for t in todo], log)
+        for it, tr in zip(todo, res):
+            if tr and tr.get("title"):
+                it.update(title_orig=it["title"], summary_orig=it.get("summary", ""), translated=it["lang"],
+                          title=clean_text(tr["title"], 220), summary=clean_text(tr.get("summary", ""), 300))
+        log(f"Tiedotteet: käännetty {sum(1 for t in todo if t.get('title_orig'))}/{len(todo)}")
+    except Exception as ex:  # noqa: BLE001
+        log(f"Tiedotteiden käännös epäonnistui (yritetään seuraavalla kerralla): {str(ex)[:200]}")
+    return items
+
+
 def fetch_news(cfg, log, sets=None):
     """Talousuutiset: otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen."""
     cutoff = now_utc() - timedelta(hours=cfg.get("max_hours", 36))
@@ -647,7 +679,7 @@ def main():
         try:
             got, official_status = fetch_news(cfg["official"], log, sets)
             if got:
-                official = got
+                official = translate_official(got, prev.get("official", []), cfg, log)
         except Exception as ex:  # noqa: BLE001
             log(f"Tiedotteet epäonnistui: {ex}")
 

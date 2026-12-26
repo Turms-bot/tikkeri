@@ -110,6 +110,42 @@ def pick_models(get_json, key, wanted):
 TRANSIENT = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "timed out", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
 
 
+PROMPT_TR_FI = """Käännä seuraavat viranomaistiedotteiden otsikot ja tiivistelmät suomeksi.
+Käännä tarkasti ja asiallisesti: älä lisää, poista tai tulkitse mitään. Säilytä nimet, alusten nimet,
+yksiköiden lyhenteet, päivämäärät ja luvut sellaisinaan. Käytä suomalaista vakiintunutta termiä,
+jos sellainen on (esim. Försvarsmakten = Ruotsin puolustusvoimat, Kustbevakningen = Ruotsin rannikkovartiosto,
+Marinen = Ruotsin merivoimat, Flygvapnet = Ruotsin ilmavoimat).
+Palauta JSON-lista samassa järjestyksessä: [{"title": "...", "summary": "..."}, ...]. Tyhjä tiivistelmä pysyy tyhjänä.
+
+TIEDOTTEET:
+"""
+
+
+def translate_fi(post_json, key, models, rows, log, timeout=90):
+    """Kääntää listan {title, summary} suomeksi yhdellä kutsulla (enintään 25 kerrallaan)."""
+    out = []
+    for i in range(0, len(rows), 25):
+        chunk = rows[i:i + 25]
+        body = {"contents": [{"parts": [{"text": PROMPT_TR_FI + json.dumps(chunk, ensure_ascii=False)}]}],
+                "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"}}
+        last = None
+        for m in models[:3]:
+            try:
+                res = post_json(GEMINI + f"models/{m}:generateContent", body, {"x-goog-api-key": key}, timeout=timeout)
+                text = "".join(p.get("text", "") for p in res["candidates"][0]["content"]["parts"])
+                data = json.loads(re.sub(r"^```(?:json)?|```$", "", text.strip()).strip())
+                if not isinstance(data, list) or len(data) != len(chunk):
+                    raise ValueError("käännöksiä eri määrä kuin tiedotteita")
+                out += data
+                break
+            except Exception as ex:  # noqa: BLE001
+                last = ex
+                log(f"  käännös {m}: {str(ex)[:120]}")
+        else:
+            raise last
+    return out
+
+
 def summarize_any(post_json, key, models, url, lang, log, deadline, article=None, max_call=240):
     """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen.
     deadline = time.monotonic()-hetki, jonka jälkeen uutta yritystä ei aloiteta."""
