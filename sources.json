@@ -479,7 +479,7 @@
     "keep": 80,
     "daily_minutes": 450,
     "articles_per_run": 6,
-    "articles_time_minutes": 3,
+    "articles_time_minutes": 4,
     "channels": [
       {"id": "insider-russia", "name": "Inside Russia", "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA", "min_minutes": 10, "topic": "Venäjä ja talous"},
       {"id": "fiia", "name": "UPI / FIIA", "channel_id": "UC0BvfjfuD7-rGamYi5TsD8A", "min_minutes": 10, "max_minutes": 120, "topic": "Venäjä ja talous"},
