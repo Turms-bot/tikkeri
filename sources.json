@@ -316,6 +316,70 @@
       "jubileum",
       "högvakt",
       "idrott"
+    ],
+    "turva_en": [
+      "russia",
+      "ukrain",
+      "nato",
+      "defen",
+      "security",
+      "military",
+      "arctic",
+      "greenland",
+      "baltic",
+      "nordic",
+      "deterren",
+      "nuclear",
+      "hybrid",
+      "war",
+      "missile",
+      "drone",
+      "china",
+      "belarus",
+      "moldova",
+      "georgia",
+      "armenia",
+      "kremlin",
+      "putin",
+      "sanction",
+      "intelligence",
+      "cyber",
+      "alliance",
+      "army",
+      "navy",
+      "sabotage",
+      "shadow fleet",
+      "ceasefire",
+      "truce"
+    ],
+    "turva_da": [
+      "rusland",
+      "ukrain",
+      "nato",
+      "forsvar",
+      "sikkerhed",
+      "militær",
+      "arktis",
+      "grønland",
+      "østersø",
+      "norden",
+      "afskrækk",
+      "nuklear",
+      "hybrid",
+      "krig",
+      "missil",
+      "drone",
+      "kina",
+      "efterretning",
+      "cyber",
+      "alliance",
+      "hær",
+      "flåde",
+      "sabotage",
+      "security",
+      "military",
+      "nuclear",
+      "defen"
     ]
   },
   "sources": [
@@ -512,7 +576,7 @@
     ]
   },
   "briefs": {
-    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin vakaa Flash-malli. Kanavakohtaisesti: min_minutes / max_minutes = pituusrajat, title_include = otsikossa pitää olla jokin sanoista, topic = aihe; jokainen aihe saa oman välilehden Tiivistelmät-paneeliin. daily_minutes = päiväbudjetti (ilmainen kiintiö 8 h). time_budget_minutes = tiivistykseen käytettävä aika yhdellä ajolla (GitHubin raja 20 min). articles = kirjoitetut lähteet (type: rss, html_list = listasivu + link_regex, wp_json = WordPress-rajapinta; pdf: true = tiivistetään PDF-raportti, jos sellainen on). articles_per_run = montako artikkelia yhdellä ajolla.",
+    "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin vakaa Flash-malli. Kanavakohtaisesti: min_minutes / max_minutes = pituusrajat, title_include = otsikossa pitää olla jokin sanoista, topic = aihe; jokainen aihe saa oman välilehden Tiivistelmät-paneeliin. daily_minutes = päiväbudjetti (ilmainen kiintiö 8 h). time_budget_minutes = tiivistykseen käytettävä aika yhdellä ajolla (GitHubin raja 20 min). articles = kirjoitetut lähteet (type: rss, html_list = listasivu + link_regex, wp_json = WordPress-rajapinta; pdf: true = tiivistetään PDF-raportti, jos sellainen on). articles_per_run = montako artikkelia yhdellä ajolla. podcasts = podcastit, joiden ääni tiivistetään (rss, topic, lookback_days, max_minutes).",
     "language": "fi",
     "model": "auto",
     "lookback_days": 7,
@@ -544,7 +608,14 @@
       {"id": "carnegie-politika", "name": "Carnegie Politika", "type": "html_list", "url": "https://carnegieendowment.org/russia-eurasia/politika", "link_regex": "href=\"(/russia-eurasia/politika/20\\d\\d/\\d\\d/[a-z0-9-]+)\"", "max_items": 8, "topic": "Venäjä ja talous"},
       {"id": "fiia-julkaisut", "name": "UPI / FIIA", "type": "wp_json", "url": "https://fiia.fi/wp-json/wp/v2/julkaisu?per_page=15", "link_prefix": "https://fiia.fi/julkaisu/", "pdf": true, "title_include": ["venäj", "russia", "puolust", "defen", "nato", "turvallisuu", "security", "sota", "war", "itämer", "baltic", "ukrain", "hybrid", "pohjois", "nordic", "arkt", "arctic", "raja", "border", "pakot", "sanction", "deterren", "pelote"], "topic": "Turvallisuus"},
       {"id": "forsvarsmakten", "name": "Ruotsin puolustusvoimat", "type": "json_api", "url": "https://www.forsvarsmakten.se/api/searchapi/get-news?lang=sv&skip=0&take=15&globalNews=true", "base": "https://www.forsvarsmakten.se", "items_path": "results", "fields": {"title": "heading", "summary": "teaserPreamble", "date": "publishDate", "url": "url"}, "title_include": ["ryss", "nato", "allierad", "östersjön", "gotland", "kabel", "drönare", "luftrum", "kränk", "ubåt", "hybrid", "sabotage", "beredskap", "incident", "tankfartyg", "skuggflott", "gränsöverskrid", "säkerhetsläg", "hot ", "cyber", "kaliningrad", "baltikum", "finland", "lägesbild", "skydd till sjöss", "militär"], "topic": "Turvallisuus"},
-      {"id": "kustbevakningen", "name": "Ruotsin rannikkovartiosto", "type": "html_list", "url": "https://www.kustbevakningen.se/aktuellt/nyheter/", "link_regex": "href=\"(/aktuellt/nyheter/[a-z0-9-]+/)\"", "max_items": 10, "title_include": ["ryss", "nato", "allierad", "östersjön", "gotland", "kabel", "drönare", "luftrum", "kränk", "ubåt", "hybrid", "sabotage", "beredskap", "incident", "tankfartyg", "skuggflott", "gränsöverskrid", "säkerhetsläg", "hot ", "cyber", "kaliningrad", "baltikum", "finland", "lägesbild", "skydd till sjöss", "militär"], "topic": "Turvallisuus"}
+      {"id": "kustbevakningen", "name": "Ruotsin rannikkovartiosto", "type": "html_list", "url": "https://www.kustbevakningen.se/aktuellt/nyheter/", "link_regex": "href=\"(/aktuellt/nyheter/[a-z0-9-]+/)\"", "max_items": 10, "title_include": ["ryss", "nato", "allierad", "östersjön", "gotland", "kabel", "drönare", "luftrum", "kränk", "ubåt", "hybrid", "sabotage", "beredskap", "incident", "tankfartyg", "skuggflott", "gränsöverskrid", "säkerhetsläg", "hot ", "cyber", "kaliningrad", "baltikum", "finland", "lägesbild", "skydd till sjöss", "militär"], "topic": "Turvallisuus"},
+      {"id": "sceeus", "name": "SCEEUS", "type": "html_list", "url": "https://sceeus.se/en/publications/", "link_regex": "href=\"(https://sceeus\\.se/en/publications/[a-z0-9-]+/)\"", "max_items": 10, "topic": "Venäjä ja talous"},
+      {"id": "nupi", "name": "NUPI", "type": "html_list", "url": "https://www.nupi.no/en/publications", "link_regex": "href=\"(/en/publications/cristin-pub/[a-z0-9-]+)\"", "max_items": 10, "title_include": ["russia", "ukrain", "nato", "defen", "security", "military", "arctic", "greenland", "baltic", "nordic", "deterren", "nuclear", "hybrid", "war", "missile", "drone", "china", "belarus", "moldova", "georgia", "armenia", "kremlin", "putin", "sanction", "intelligence", "cyber", "alliance", "army", "navy", "sabotage", "shadow fleet", "ceasefire", "truce"], "topic": "Turvallisuus"},
+      {"id": "diis", "name": "DIIS", "type": "html_list", "url": "https://www.diis.dk/en/diis-policy-briefs", "link_regex": "href=\"(/en/research/[a-z0-9-]+)\"", "max_items": 12, "title_include": ["russia", "ukrain", "nato", "defen", "security", "military", "arctic", "greenland", "baltic", "nordic", "deterren", "nuclear", "hybrid", "war", "missile", "drone", "china", "belarus", "moldova", "georgia", "armenia", "kremlin", "putin", "sanction", "intelligence", "cyber", "alliance", "army", "navy", "sabotage", "shadow fleet", "ceasefire", "truce"], "topic": "Turvallisuus"},
+      {"id": "cms-ku", "name": "Center for Militære Studier", "type": "html_list", "url": "https://www.ku.dk/cms/publikationer", "link_regex": "href=\"((?:https://www\\.ku\\.dk)?/cms/om/nyheder/[a-z0-9-]+)\"", "max_items": 6, "pdf": true, "pdf_prefer": "memo", "title_include": ["rusland", "ukrain", "nato", "forsvar", "sikkerhed", "militær", "arktis", "grønland", "østersø", "norden", "afskrækk", "nuklear", "hybrid", "krig", "missil", "drone", "kina", "efterretning", "cyber", "alliance", "hær", "flåde", "sabotage", "security", "military", "nuclear", "defen"], "topic": "Turvallisuus"}
+    ],
+    "podcasts": [
+      {"id": "mpkk", "name": "Maanpuolustuskorkeakoulu", "rss": "https://anchor.fm/s/51301c6c/podcast/rss", "topic": "Turvallisuus", "lookback_days": 30, "max_minutes": 90, "max_items": 4}
     ]
   }
 }

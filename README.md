@@ -79,3 +79,7 @@ Tarvitaan `GEMINI_API_KEY`-salaisuus (ilmainen avain: aistudio.google.com → Ge
 - `json_api`: JSON-rajapinta (esim. Försvarsmaktenin uutiset), kentät määritellään `fields`-kohdassa.
 
 `official` hakee Puolustusvoimien ja Rajavartiolaitoksen tiedotteet. Ne näkyvät sellaisenaan Turvallisuus-välilehden yläosassa. Rekrytointi- ja juhlatiedotteet suodatetaan pois (`tiedote_pois`).
+
+### Podcastit tiivistelmiin
+
+`briefs.podcasts` tiivistää podcast-jaksot äänestä (esim. Maanpuolustuskorkeakoulun Sotataidon ytimessä). Jakso ladataan, siirretään Geminin Files API:in, tiivistetään samalla ohjeella kuin videot ja poistetaan Geministä heti perään. Asetukset: `rss`, `topic`, `lookback_days`, `max_minutes`, `max_items`. Jaksojen kesto lasketaan samaan päiväbudjettiin kuin videot.

@@ -515,14 +515,16 @@ function renderBriefs() {
     const open = S.openBrief[b.video_id];
     const img = safeUrl(b.image);
     const art = b.kind === 'article';
-    const thumb = art
-      ? `<a class="bthumb art" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener" aria-label="Avaa artikkeli: ${esc(b.video_title)}" style="background:${color(b.channel)}"><span class="ini" style="font-size:18px">${esc(initials(b.channel))}</span>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${b.source_pdf ? 'PDF' : 'Teksti'}</span></a>`
+    const pod = b.kind === 'podcast';
+    const ext = safeUrl(pod ? (b.url || b.audio) : b.url);
+    const thumb = (art || pod)
+      ? `<a class="bthumb art" href="${esc(ext)}" target="_blank" rel="noopener" aria-label="${pod ? 'Kuuntele jakso' : 'Avaa artikkeli'}: ${esc(b.video_title)}" style="background:${color(b.channel)}"><span class="ini" style="font-size:18px">${esc(initials(b.channel))}</span>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${pod ? fmtDur(b.duration) : b.source_pdf ? 'PDF' : 'Teksti'}</span></a>`
       : `<button class="bthumb" data-bvid="${esc(b.video_id)}" data-bstart="0" aria-label="Katso video: ${esc(b.video_title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tag d">${fmtDur(b.duration)}</span></button>`;
     return `<div class="bitem">
       <div class="bhead">
         ${thumb}
         <div class="bhtxt">
-          <span class="nmeta">${art ? 'Artikkeli · ' : ''}${esc(b.channel)} <span>· ${ago(b.published)}</span></span>
+          <span class="nmeta">${art ? 'Artikkeli · ' : pod ? 'Podcast · ' : ''}${esc(b.channel)} <span>· ${ago(b.published)}</span></span>
           <span class="ntitle" style="font-size:17px">${esc(b.title)}</span>
         </div>
       </div>
@@ -531,7 +533,7 @@ function renderBriefs() {
         ${(b.sections || []).map(x => `<div class="bsec"><h4>${x.start != null ? `<button class="ts" data-bvid="${esc(b.video_id)}" data-bstart="${Number(x.start) || 0}" aria-label="Katso kohdasta ${fmtTs(x.start)}">${fmtTs(x.start)}</button>` : ''}${esc(x.heading)}</h4><p>${esc(x.text)}</p></div>`).join('')}
         ${(b.claims || []).length ? `<p class="bh">Keskeiset väitteet</p><ul class="bul">${b.claims.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
         ${(b.people || []).length ? `<p class="bh">Henkilöt</p><ul class="bul">${b.people.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-        ${art ? `<a class="chip bmore" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--acc)">Lue alkuperäinen ↗</a>` : ''}
+        ${(art || pod) ? `<a class="chip bmore" href="${esc(ext)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--acc)">${pod ? 'Kuuntele alkuperäinen ↗' : 'Lue alkuperäinen ↗'}</a>` : ''}
         <button class="chip bmore" data-btoggle="${esc(b.video_id)}">Pienennä</button>`
       : `<button class="chip bmore" data-btoggle="${esc(b.video_id)}">Lue koko tiivistelmä</button>`}
     </div>`;
