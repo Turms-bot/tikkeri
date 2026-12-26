@@ -110,20 +110,23 @@ def pick_models(get_json, key, wanted):
 TRANSIENT = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "timed out", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
 
 
-def summarize_any(post_json, key, models, url, lang, log, deadline, article=None):
+def summarize_any(post_json, key, models, url, lang, log, deadline, article=None, max_call=240):
     """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen.
     deadline = time.monotonic()-hetki, jonka jälkeen uutta yritystä ei aloiteta."""
     last = None
     for m in models:
         for attempt in range(2):
             left = deadline - time.monotonic()
-            if left < 90:
+            if left < min(90, max_call):
                 raise last or TimeoutError("aikaraja täynnä (timed out)")
             try:
-                return summarize(post_json, key, m, url, lang, timeout=min(240, left - 30), article=article), m
+                return summarize(post_json, key, m, url, lang, timeout=min(max_call, left - 30), article=article), m
             except Exception as ex:  # noqa: BLE001
                 last = ex
                 msg = str(ex)
+                if "timed out" in msg.lower() and article is not None:
+                    log(f"  {m} aikakatkaisu, vaihdetaan mallia")
+                    break  # hidas vastaus: kokeillaan seuraavaa mallia heti
                 if any(t in msg for t in TRANSIENT):
                     log(f"  {m} ruuhkautunut, {'odotetaan' if attempt == 0 else 'vaihdetaan mallia'}")
                     if attempt == 0 and deadline - time.monotonic() > 150:
@@ -144,7 +147,7 @@ def summarize(post_json, key, model, url, lang, timeout=240, article=None):
         if article.get("pdf"):
             parts.append({"inline_data": {"mime_type": "application/pdf", "data": base64.b64encode(article["pdf"]).decode()}})
         if article.get("text"):
-            parts.append({"text": "ARTIKKELI:\n" + article["text"][:60000]})
+            parts.append({"text": "ARTIKKELI:\n" + article["text"][:30000]})
     body = {
         "contents": [{"parts": parts}],
         "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
@@ -334,12 +337,16 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
             continue
         try:
             s, model = summarize_any(h["post_json"], gkey, models, a["url"], cfg.get("language", "fi"), log, deadline,
-                                     article={"text": a.get("text"), "pdf": a.get("pdf")})
+                                     article={"text": a.get("text"), "pdf": a.get("pdf")}, max_call=100)
             if not s["title"] or not s["lead"]:
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
             log(f"Artikkeli epäonnistui {a['url']}: {str(ex)[:200]}")
             store["article_status"]["errors"].append({"url": a["url"], "error": str(ex)[:200]})
+            n = _fails(store["failed"].get(a["id"])) + 1
+            store["failed"][a["id"]] = n
+            if n >= 2:  # ei jäädä jumiin samaan artikkeliin
+                store["seen_articles"].append(a["url"])
             continue
         for x in s["sections"]:
             x["start"] = None
