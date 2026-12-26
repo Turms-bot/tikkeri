@@ -138,6 +138,9 @@ def summarize_any(post_json, key, models, url, lang, log, deadline, article=None
     raise last
 
 
+_NO_THINK_CFG = set()
+
+
 def summarize(post_json, key, model, url, lang, timeout=240, article=None):
     if article is None:
         parts = [{"file_data": {"file_uri": url, "mime_type": "video/*"}},
@@ -152,7 +155,17 @@ def summarize(post_json, key, model, url, lang, timeout=240, article=None):
         "contents": [{"parts": parts}],
         "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
     }
-    res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key}, timeout=timeout)
+    if article is not None and article.get("thinking") and model not in _NO_THINK_CFG:
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": article["thinking"]}  # valinnainen, oletuksena mallin oma taso
+    try:
+        res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key}, timeout=timeout)
+    except Exception as ex:  # noqa: BLE001
+        if "thinkingConfig" in body["generationConfig"] and "HTTP 400" in str(ex):
+            _NO_THINK_CFG.add(model)  # malli ei tue asetusta: ilman sitä
+            del body["generationConfig"]["thinkingConfig"]
+            res = post_json(GEMINI + f"models/{model}:generateContent", body, {"x-goog-api-key": key}, timeout=timeout)
+        else:
+            raise
     parts = res["candidates"][0]["content"]["parts"]
     text = "".join(p.get("text", "") for p in parts)
     text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
@@ -326,7 +339,8 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
     for i, (src, a) in enumerate(todo):
         cnt[src["id"]] = cnt.get(src["id"], 0) + 1
         rank[i] = (cnt[src["id"]], i)
-    todo = [todo[i] for i in sorted(rank, key=rank.get)]
+    tries = store.setdefault("art_tries", {})
+    todo = [todo[i] for i in sorted(rank, key=lambda i: (tries.get(todo[i][1]["id"], 0),) + rank[i])]
     for src, a in todo[: cfg.get("articles_per_run", 4)]:
         if deadline - time.monotonic() < 60:
             store["article_status"]["stopped"] = "aikaraja"
@@ -343,7 +357,7 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
             continue
         try:
             s, model = summarize_any(h["post_json"], gkey, models, a["url"], cfg.get("language", "fi"), log, deadline,
-                                     article={"text": a.get("text"), "pdf": a.get("pdf")}, max_call=100)
+                                     article={"text": a.get("text"), "pdf": a.get("pdf"), "thinking": cfg.get("article_thinking")}, max_call=100)
             if not s["title"] or not s["lead"]:
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
@@ -353,8 +367,11 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
                 break
             log(f"Artikkeli epäonnistui {a['url']}: {msg[:200]}")
             store["article_status"]["errors"].append({"url": a["url"], "error": msg[:200]})
-            if any(t in msg for t in TRANSIENT):
-                continue  # ruuhka tai hidas vastaus ei ole artikkelin vika
+            if any(t in msg for t in TRANSIENT):  # ruuhka/hidas vastaus: siirretään jonon perälle
+                tries[a["id"]] = tries.get(a["id"], 0) + 1
+                if tries[a["id"]] >= 4:  # jatkuvasti liian hidas: ohitetaan
+                    store["seen_articles"].append(a["url"])
+                continue
             n = _fails(store["failed"].get(a["id"])) + 1
             store["failed"][a["id"]] = n
             if n >= 2:  # ei jäädä jumiin samaan artikkeliin

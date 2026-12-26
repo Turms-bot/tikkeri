@@ -27,7 +27,7 @@ _CO_RE = [(n, re.compile(r"(?<![\wÅÄÖåäö])(?:" + rx + ")")) for n, rx in C
 _CO_HINT = re.compile(
     r"(?i)\bQ[1-4]\b|osavuosi|tulosraport|tuloskatsaus|tulosjulkist|\btulos(?:\b|ta\b|ten)|toimitusjohtaj|\bCEO\b|\bCFO\b|"
     r"\bCMD\b|pääomamarkkinapäiv|sijoittajatapaami|yhtiöesittely|yhtiökatsaus|osakeanti|listautu|\bIPO\b|"
-    r"analyysi|\bosake\b|osakkeen\b|osakkeesta\b|arvonmääritys|\bostaa\b|\bostan\b|ostosuositus|tavoitehinta|sijoituskohteena|arvostus|omistajille|osakkeenomistaj|yritysosto|ostotarjou")
+    r"analyysi|\bosake\b|osakkeen\b|osakkeesta\b|arvonmääritys|\bostaa\b|\bostan\b|ostosuositus|tavoitehinta|sijoituskohteena|arvostus|omistajille|osakkeenomistaj|yritysosto|ostotarjou|earnings|valuation|\bshares\b|\bstock\b|numbers")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "sources.json")
@@ -115,11 +115,13 @@ def strip_boilerplate(items):
         it["desc_raw"] = "\n".join(ln for ln in it["desc_raw"].split("\n") if ln not in common)
 
 
-def classify(title, desc, forced=None):
+def classify(title, desc, forced=None, source=""):
     """Palauttaa (kategoria, yhtiöt). kategoria: 'yhtio' tai 'yleinen'."""
     t = title or ""
     found = []
     for name, rx in _CO_RE:
+        if source and rx.search(source):
+            continue  # julkaisijan oma nimi (esim. Nordea Sijoituspodi) ei tee jaksosta yhtiöjaksoa
         m = rx.search(t)
         if m and name not in found:
             found.append((name, m.start()))
@@ -128,9 +130,18 @@ def classify(title, desc, forced=None):
         return forced, names[:3]
     if not found or len(found) > 2:
         return "yleinen", names[:3]
-    words_before = len(t[: min(p for _, p in found)].split())
+    first = min(p for _, p in found)
+    # sanoja ennen yhtiön nimeä laskettuna otsikon osan alusta (| – : erottavat osat)
+    seg_start = max([t.rfind(sep, 0, first) + len(sep) for sep in (" | ", " – ", " - ", ": ", ". ", "? ")] + [0])
+    words_before = len(t[seg_start:first].split())
     if len(found) == 1 and words_before <= 2:
         return "yhtio", names
+    # "Merus Powerin Kari Tuomala" -tyyppinen vieras: yhtiön nimi genetiivissä + etu- ja sukunimi
+    for name, p in found:
+        rx = dict(_CO_RE)[name]
+        m = rx.match(t, p)
+        if m and re.match(r"(?::?n|in|en|,)\s+[A-ZÅÄÖ][a-zåäö]+\s+[A-ZÅÄÖ][a-zåäö]+", t[m.end():]):
+            return "yhtio", names
     if _CO_HINT.search(t):
         return "yhtio", names
     return "yleinen", names
@@ -372,6 +383,34 @@ def discover(cfg, followed_channels, key, log):
 
 # ---------- Uutiset ----------
 
+def _feed_rows(f):
+    """Palauttaa syötteen rivit (otsikko, linkki, päivä, kuvaus). Tukee RSS:ää,
+    JSON-rajapintaa (json_api) ja listasivua säännöllisellä lausekkeella (html_items)."""
+    from urllib.parse import urljoin
+    import html as htmlmod
+    if f.get("json_api"):
+        j = f["json_api"]
+        data = get_json(j["url"])
+        for key in j.get("items_path", "results").split("."):
+            data = data.get(key, []) if isinstance(data, dict) else data
+        fl = j.get("fields", {})
+        return [(x.get(fl.get("title", "title")), urljoin(j["url"], x.get(fl.get("url", "url"), "")),
+                 x.get(fl.get("date", "date")), x.get(fl.get("summary", "summary"), "")) for x in data or []]
+    if f.get("html_items"):
+        h = f["html_items"]
+        page = get(h["url"]).decode("utf-8", "replace")
+        out = []
+        for m in re.finditer(h["regex"], page, re.S):
+            g = m.groupdict()
+            out.append((htmlmod.unescape(re.sub(r"<[^>]+>", " ", g.get("title") or "")), urljoin(h["url"], htmlmod.unescape(g.get("url") or "")),
+                        g.get("date"), htmlmod.unescape(re.sub(r"<[^>]+>", " ", g.get("summary") or ""))))
+        return out
+    root = ET.fromstring(get(f["rss"]))
+    return [(it.findtext("title"), it.findtext("link"),
+             it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date"), it.findtext("description"))
+            for it in root.iter("item")]
+
+
 def fetch_news(cfg, log, sets=None):
     """Talousuutiset: otsikko, lyhyt tiivistelmä syötteestä ja linkki alkuperäiseen."""
     cutoff = now_utc() - timedelta(hours=cfg.get("max_hours", 36))
@@ -380,24 +419,24 @@ def fetch_news(cfg, log, sets=None):
         if f.get("enabled") is False:
             continue
         try:
-            root = ET.fromstring(get(f["rss"]))
+            rows = _feed_rows(f)
         except Exception as ex:  # noqa: BLE001
             log(f"Uutiset {f['id']}: {ex}")
             status.append({"id": f["id"], "ok": False, "error": str(ex)[:200]})
             continue
-        gnews = "news.google.com" in f["rss"]
+        gnews = "news.google.com" in f.get("rss", "")
         inc = f.get("include")
         stems = (sets or {}).get(inc, inc) if isinstance(inc, str) else inc
         n = 0
-        for it in root.iter("item"):
-            title = clean_text(it.findtext("title"), 220)
+        for raw_title, link, raw_date, raw_desc in rows:
+            title = clean_text(raw_title, 220)
             if gnews:  # Google News lisää otsikon perään " - Lehden nimi"
                 title = re.sub(r"\s+[-–]\s+[^-–]{2,40}$", "", title)
-            link = (it.findtext("link") or "").strip()
-            pub = parse_date(it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date"))
+            link = (link or "").strip()
+            pub = parse_date(raw_date)
             if not title or not link.startswith("http") or (pub and pub < cutoff):
                 continue
-            summ = "" if gnews else clean_text(it.findtext("description"), 300)
+            summ = "" if gnews else clean_text(raw_desc, 300)
             cat = title.split(" | ")[0].strip().lower() if " | " in title else ""
             if cat and cat in [c.lower() for c in f.get("exclude_categories", [])]:
                 continue
@@ -507,7 +546,7 @@ def main():
                 text = it["title"] if src.get("match") == "title" else it["title"] + " " + it.get("desc", "")
                 if stems and not keyword_match(text, stems):
                     continue
-                it["cat"], it["companies"] = classify(it["title"], "", src.get("category"))
+                it["cat"], it["companies"] = classify(it["title"], "", src.get("category"), src.get("name", ""))
                 it["source"] = src["name"]
                 items.append(it)
             continue
@@ -529,7 +568,7 @@ def main():
                 continue
             if exc and keyword_match(text, exc):
                 continue
-            cat, cos = classify(it["title"], raw, src.get("category"))
+            cat, cos = classify(it["title"], raw, src.get("category"), src.get("name", ""))
             it.update({"source": src["name"], "source_id": src["id"], "lang": src["lang"],
                        "cat": cat, "companies": cos})
             sel.append(it)
