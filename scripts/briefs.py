@@ -320,7 +320,13 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
     if not todo:
         return True  # tila tallennetaan
     log(f"Artikkelit: {len(todo)} uutta")
+    # Vuorotellen lähteittäin (uusin ensin), ettei yksi lähde vie koko ajoa
     todo.sort(key=lambda sa: sa[1]["published"], reverse=True)
+    rank, cnt = {}, {}
+    for i, (src, a) in enumerate(todo):
+        cnt[src["id"]] = cnt.get(src["id"], 0) + 1
+        rank[i] = (cnt[src["id"]], i)
+    todo = [todo[i] for i in sorted(rank, key=rank.get)]
     for src, a in todo[: cfg.get("articles_per_run", 4)]:
         if deadline - time.monotonic() < 60:
             store["article_status"]["stopped"] = "aikaraja"
@@ -341,8 +347,14 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
             if not s["title"] or not s["lead"]:
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
-            log(f"Artikkeli epäonnistui {a['url']}: {str(ex)[:200]}")
-            store["article_status"]["errors"].append({"url": a["url"], "error": str(ex)[:200]})
+            msg = str(ex)
+            if "aikaraja" in msg:  # aika loppui: jatketaan seuraavassa ajossa
+                store["article_status"]["stopped"] = "aikaraja"
+                break
+            log(f"Artikkeli epäonnistui {a['url']}: {msg[:200]}")
+            store["article_status"]["errors"].append({"url": a["url"], "error": msg[:200]})
+            if any(t in msg for t in TRANSIENT):
+                continue  # ruuhka tai hidas vastaus ei ole artikkelin vika
             n = _fails(store["failed"].get(a["id"])) + 1
             store["failed"][a["id"]] = n
             if n >= 2:  # ei jäädä jumiin samaan artikkeliin
@@ -378,6 +390,9 @@ def run(cfg, root, helpers, log):
             pass
     store.setdefault("items", [])
     store.setdefault("failed", {})
+    if not store.get("_art_fail_reset"):  # kertaluonteinen siivous
+        store["failed"] = {k: v for k, v in store["failed"].items() if not k.startswith("art:")}
+        store["_art_fail_reset"] = 1
     if not gkey or not ykey or not cfg.get("channels"):
         if not gkey:
             log("Sähkeet: GEMINI_API_KEY puuttuu, ohitetaan")
