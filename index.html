@@ -508,7 +508,7 @@ function renderBriefs() {
   const offShown = S.showOff ? off : off.slice(0, 4);
   const offHtml = off.length ? `<div class="offbox">
       <p class="bh" style="margin:0 0 4px">Viranomaistiedotteet</p>
-      ${offShown.map(n => `<a class="offitem" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"><span class="nmeta">${esc(n.source)} <span>· ${ago(n.published)}</span></span><span class="offt">${esc(n.title)}</span></a>`).join('')}
+      ${offShown.map(n => `<a class="offitem" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"${n.title_orig ? ` title="Alkuperäinen: ${esc(n.title_orig)}"` : ''}><span class="nmeta">${esc(n.source)} <span>· ${ago(n.published)}${n.translated ? ` · käännös ${n.translated === 'sv' ? 'ruotsista' : n.translated === 'en' ? 'englannista' : ''}` : ''}</span></span><span class="offt">${esc(n.title)}</span></a>`).join('')}
       ${off.length > 4 ? `<button class="chip" data-offtoggle style="align-self:flex-start;margin-top:6px">${S.showOff ? 'Näytä vähemmän' : `Näytä kaikki (${off.length})`}</button>` : ''}
     </div>` : '';
   $('bList').innerHTML = offHtml + (list.length ? list.map(b => {
