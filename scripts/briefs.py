@@ -227,6 +227,18 @@ def collect_articles(src, h, get, store, since):
             out.append({"url": url, "title": _strip(p.get("title", {}).get("rendered")),
                         "published": h["parse_date"](p.get("date_gmt", p.get("date", "")) + ("Z" if p.get("date_gmt") else "")),
                         "text": _strip(p.get("content", {}).get("rendered")), "image": None, "fetch_page": True})
+    elif kind == "json_api":  # esim. Försvarsmaktenin uutisrajapinta
+        data = get_json_safe(h, src["url"])
+        for key in src.get("items_path", "results").split("."):
+            data = data.get(key, []) if isinstance(data, dict) else data
+        f = src.get("fields", {})
+        for x in (data or [])[: src.get("max_items", 12)]:
+            url = urljoin(src.get("base", src["url"]), x.get(f.get("url", "url"), ""))
+            if not url or url in seen:
+                continue
+            out.append({"url": url, "title": _strip(x.get(f.get("title", "title"), "")),
+                        "published": h["parse_date"](x.get(f.get("date", "date"))),
+                        "text": _strip(x.get(f.get("summary", "summary"), "")), "image": None, "fetch_page": True})
     elif kind == "html_list":
         page = get(src["url"]).decode("utf-8", "replace")
         links = []
@@ -239,6 +251,7 @@ def collect_articles(src, h, get, store, since):
                 out.append({"url": u, "fetch_page": True})
     words = [w.lower() for w in src.get("title_include", [])]
     res = []
+    undated_ok = src.get("new_per_run", 3)  # päiväämättömistä syötteistä (esim. Re: Russia) otetaan uusimmat
     for a in out:
         if a.get("fetch_page") or len(a.get("text", "")) < 1500:
             try:
@@ -252,10 +265,18 @@ def collect_articles(src, h, get, store, since):
                     a["pdf_url"] = info["pdf_url"]
             except Exception:  # noqa: BLE001
                 pass
-        store["seen_articles"].append(a["url"])
-        if not a.get("published") or a["published"] < since:
+        if not a.get("published"):
+            if undated_ok > 0:
+                a["published"] = h["now_utc"]()  # ei päiväystä: käytetään havaintohetkeä
+                undated_ok -= 1
+            else:
+                store["seen_articles"].append(a["url"])
+                continue
+        if a["published"] < since:
+            store["seen_articles"].append(a["url"])
             continue  # vanha: merkitty nähdyksi, ei tiivistetä
         if words and not any(re.search(r"(?<![\w])" + re.escape(w), (a.get("title") or "").lower()) for w in words):
+            store["seen_articles"].append(a["url"])
             continue
         a["id"] = "art:" + hashlib.sha1(a["url"].encode()).hexdigest()[:16]
         res.append(a)
@@ -275,17 +296,22 @@ def run_articles(cfg, store, h, models, gkey, deadline, log):
     done = {b["video_id"] for b in store["items"]}
     since = h["now_utc"]() - timedelta(days=cfg.get("lookback_days", 7))
     todo = []
+    status = {}
     for src in cfg.get("articles", []):
         if src.get("enabled") is False:
             continue
         try:
             arts = collect_articles(src, h, get, store, since)
+            new = [a for a in arts if a["id"] not in done]
+            status[src["id"]] = {"ok": True, "new": len(new)}
         except Exception as ex:  # noqa: BLE001
             log(f"Artikkelit {src['id']}: {str(ex)[:200]}")
+            status[src["id"]] = {"ok": False, "error": str(ex)[:200]}
             continue
-        todo += [(src, a) for a in arts if a["id"] not in done]
+        todo += [(src, a) for a in new]
+    store["article_status"] = {"at": h["iso"](h["now_utc"]()), "sources": status, "errors": []}
     if not todo:
-        return False
+        return True  # tila tallennetaan
     log(f"Artikkelit: {len(todo)} uutta")
     changed = False
     todo.sort(key=lambda sa: sa[1]["published"], reverse=True)
@@ -309,9 +335,11 @@ def run_articles(cfg, store, h, models, gkey, deadline, log):
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
             log(f"Artikkeli epäonnistui {a['url']}: {str(ex)[:200]}")
+            store["article_status"]["errors"].append({"url": a["url"], "error": str(ex)[:200]})
             continue
         for x in s["sections"]:
             x["start"] = None
+        store["seen_articles"].append(a["url"])
         store["items"].append({
             "video_id": a["id"], "kind": "article", "url": a["url"], "channel": src["name"], "channel_id": "src:" + src["id"],
             "video_title": a.get("title", ""), "image": a.get("image"), "published": h["iso"](a["published"]),
