@@ -146,7 +146,7 @@ def translate_fi(post_json, key, models, rows, log, timeout=90):
     return out
 
 
-def summarize_any(post_json, key, models, url, lang, log, deadline, article=None, max_call=240):
+def summarize_any(post_json, key, models, url, lang, log, deadline, article=None, max_call=240, audio=None):
     """Kokeilee malleja järjestyksessä; ruuhkaan odotetaan hetki ja yritetään uudelleen.
     deadline = time.monotonic()-hetki, jonka jälkeen uutta yritystä ei aloiteta."""
     last = None
@@ -156,7 +156,7 @@ def summarize_any(post_json, key, models, url, lang, log, deadline, article=None
             if left < min(90, max_call):
                 raise last or TimeoutError("aikaraja täynnä (timed out)")
             try:
-                return summarize(post_json, key, m, url, lang, timeout=min(max_call, left - 30), article=article), m
+                return summarize(post_json, key, m, url, lang, timeout=min(max_call, left - 30), article=article, audio=audio), m
             except Exception as ex:  # noqa: BLE001
                 last = ex
                 msg = str(ex)
@@ -177,8 +177,16 @@ def summarize_any(post_json, key, models, url, lang, log, deadline, article=None
 _NO_THINK_CFG = set()
 
 
-def summarize(post_json, key, model, url, lang, timeout=240, article=None):
-    if article is None:
+def summarize(post_json, key, model, url, lang, timeout=240, article=None, audio=None):
+    if audio is not None:  # podcast-jakso Geminin Files API:n kautta
+        prompt = PROMPT_FI if lang == "fi" else PROMPT_EN
+        prompt = (prompt.replace("Katso ja kuuntele tämä YouTube-video", "Kuuntele tämä podcast-jakso")
+                  .replace("ei ehdi katsoa videota", "ei ehdi kuunnella jaksoa")
+                  .replace("Watch and listen to this YouTube video", "Listen to this podcast episode")
+                  .replace("no time to watch it", "no time to listen to it")
+                  .replace("videossa", "jaksossa").replace("videolla", "jaksossa").replace("the video", "the episode"))
+        parts = [{"file_data": {"file_uri": audio["uri"], "mime_type": audio["mime"]}}, {"text": prompt}]
+    elif article is None:
         parts = [{"file_data": {"file_uri": url, "mime_type": "video/*"}},
                  {"text": PROMPT_FI if lang == "fi" else PROMPT_EN}]
     else:
@@ -245,14 +253,23 @@ def _page_info(get, url, parse_date):
         if date:
             break
     if not date:
+        m = re.search(r'<time[^>]*datetime="([^"]+)"', page)
+        date = parse_date(m.group(1)) if m else None
+    if not date:  # "Published: November 26, 2026"
+        m = re.search(r"\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}), (20\d\d)\b", page)
+        if m:
+            mon = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                   "October", "November", "December"].index(m.group(1)) + 1
+            date = parse_date(f"{m.group(3)}-{mon:02d}-{int(m.group(2)):02d}T08:00:00Z")
+    if not date:
         m = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b", page)
         if m:
             date = parse_date(f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}T08:00:00Z")
     paras = [_strip(p) for p in re.findall(r"(?is)<p[^>]*>(.*?)</p>", page)]
     text = "\n".join(p for p in paras if len(p) > 60)
-    pdf = re.search(r'href="([^"]+\.pdf)"', page)
+    pdfs = [htmlmod.unescape(u) for u in re.findall(r'href="([^"]+\.pdf(?:\?[^"]*)?)"', page, re.I)]
     return {"title": _strip(title), "published": date, "image": _meta(page, "og:image"),
-            "text": text, "pdf_url": urljoin(url, pdf.group(1)) if pdf else None}
+            "text": text, "pdfs": [urljoin(url, u) for u in pdfs], "pdf_url": urljoin(url, pdfs[0]) if pdfs else None}
 
 
 def collect_articles(src, h, get, store, since):
@@ -313,8 +330,10 @@ def collect_articles(src, h, get, store, since):
                         a[k] = info[k]
                 if len(info["text"]) > len(a.get("text", "")):
                     a["text"] = info["text"] if not a.get("text") else a["text"] + "\n" + info["text"]
-                if src.get("pdf") and info.get("pdf_url"):
-                    a["pdf_url"] = info["pdf_url"]
+                if src.get("pdf") and info.get("pdfs"):
+                    pref = src.get("pdf_prefer")  # esim. "memo": lyhyempi tiivistelmäversio, jos sellainen on
+                    cand = [u for u in info["pdfs"] if pref and re.search(pref, u, re.I)] or info["pdfs"]
+                    a["pdf_url"] = cand[0]
             except Exception:  # noqa: BLE001
                 pass
         if not a.get("published"):
@@ -426,6 +445,81 @@ def run_articles(cfg, store, h, models, gkey, minutes, log):
     return True  # tila ja nähdyt tallennetaan aina
 
 
+# ---------- Podcastit (ääni Geminin Files API:n kautta) ----------
+
+def _gemini_upload(key, data, mime, name, timeout=300):
+    """Lataa tiedoston Geminin Files API:in (resumable) ja palauttaa {name, uri, mime}."""
+    import urllib.request
+    start = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/upload/v1beta/files",
+        data=json.dumps({"file": {"display_name": name[:100]}}).encode(), method="POST",
+        headers={"x-goog-api-key": key, "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start",
+                 "X-Goog-Upload-Header-Content-Length": str(len(data)), "X-Goog-Upload-Header-Content-Type": mime,
+                 "Content-Type": "application/json"})
+    with urllib.request.urlopen(start, timeout=60) as r:
+        up = r.headers.get("X-Goog-Upload-URL")
+    if not up:
+        raise RuntimeError("Files API ei palauttanut latausosoitetta")
+    req = urllib.request.Request(up, data=data, method="POST", headers={
+        "Content-Length": str(len(data)), "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        f = json.loads(r.read())["file"]
+    for _ in range(30):  # odotetaan käsittelyä (ääni on yleensä heti valmis)
+        if f.get("state", "ACTIVE") == "ACTIVE":
+            break
+        if f.get("state") == "FAILED":
+            raise RuntimeError("Files API: käsittely epäonnistui")
+        time.sleep(3)
+        g = urllib.request.Request(GEMINI + f["name"], headers={"x-goog-api-key": key})
+        with urllib.request.urlopen(g, timeout=30) as r:
+            f = json.loads(r.read())
+    return {"name": f["name"], "uri": f["uri"], "mime": f.get("mimeType", mime)}
+
+
+def _gemini_delete(key, name):
+    import urllib.request
+    try:
+        urllib.request.urlopen(urllib.request.Request(GEMINI + name, method="DELETE", headers={"x-goog-api-key": key}), timeout=20)
+    except Exception:  # noqa: BLE001
+        pass  # tiedosto poistuu joka tapauksessa 48 tunnissa
+
+
+def _dur(s):
+    p = [int(x) for x in re.findall(r"\d+", s or "")]
+    if not p:
+        return 0
+    while len(p) < 3:
+        p.insert(0, 0)
+    return p[-3] * 3600 + p[-2] * 60 + p[-1]
+
+
+def collect_podcasts(cfg, store, h, since_default):
+    done = {b["video_id"] for b in store["items"]}
+    out = []
+    for pc in cfg.get("podcasts", []):
+        if pc.get("enabled") is False:
+            continue
+        since = h["now_utc"]() - timedelta(days=pc.get("lookback_days", since_default))
+        root = ET.fromstring(h["get"](pc["rss"], timeout=40))
+        ns = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
+        ch_img = (root.find(f"channel/{ns}image").get("href") if root.find(f"channel/{ns}image") is not None else None)
+        for it in list(root.iter("item"))[: pc.get("max_items", 6)]:
+            enc = it.find("enclosure")
+            guid = (it.findtext("guid") or (enc.get("url") if enc is not None else "")).strip()
+            vid = "pod:" + hashlib.sha1(guid.encode()).hexdigest()[:16]
+            pub = h["parse_date"](it.findtext("pubDate"))
+            dur = _dur(it.findtext(f"{ns}duration"))
+            if enc is None or vid in done or not pub or pub < since or _fails(store["failed"].get(vid)) >= 3:
+                continue
+            if pc.get("max_minutes") and dur > pc["max_minutes"] * 60:
+                continue
+            img = it.find(f"{ns}image")
+            out.append((pc, {"id": vid, "title": _strip(it.findtext("title")), "url": (it.findtext("link") or "").strip() or pc.get("site", ""),
+                             "audio": enc.get("url"), "mime": enc.get("type") or "audio/mpeg", "bytes": int(enc.get("length") or 0),
+                             "published": pub, "duration": dur, "image": img.get("href") if img is not None else ch_img}))
+    return out
+
+
 def _fails(f):
     return f if isinstance(f, int) else (f or {}).get("n", 0)
 
@@ -454,6 +548,7 @@ def run(cfg, root, helpers, log):
     # Aihe määräytyy kanavan nykyisen asetuksen mukaan (kanavan voi siirtää aiheesta toiseen)
     topic_of = {c["channel_id"]: c.get("topic", "") for c in cfg.get("channels", [])}
     topic_of.update({"src:" + a["id"]: a.get("topic", "") for a in cfg.get("articles", [])})
+    topic_of.update({"pod:" + p["id"]: p.get("topic", "") for p in cfg.get("podcasts", [])})
     for b in store["items"]:
         if b.get("channel_id") in topic_of:
             b["topic"] = topic_of[b["channel_id"]]
@@ -502,6 +597,12 @@ def run(cfg, root, helpers, log):
             art_changed = run_articles(cfg, store, h, models(), gkey, cfg.get("articles_time_minutes", 4), log)
         except Exception as ex:  # noqa: BLE001
             log(f"Artikkelit epäonnistui: {str(ex)[:200]}")
+    if cfg.get("podcasts"):
+        try:
+            for pc, ep in collect_podcasts(cfg, store, h, cfg.get("lookback_days", 7)):
+                todo.append((pc, {**ep, "media": ep["id"], "kind": "podcast"}))
+        except Exception as ex:  # noqa: BLE001
+            log(f"Podcastit: {str(ex)[:200]}")
     if not todo:
         store["items"].sort(key=lambda b: b.get("published") or "", reverse=True)
         return store, path, art_changed
@@ -525,11 +626,24 @@ def run(cfg, root, helpers, log):
         if used + v["duration"] > budget:
             log(f"Sähkeet: '{v['title'][:50]}' ei mahdu päivän budjettiin, jatketaan huomenna")
             continue
+        upl = None
         try:
-            s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log, deadline)
+            if v.get("kind") == "podcast":
+                data = h["get"](v["audio"], timeout=180)
+                if len(data) > 300 * 1024 * 1024:
+                    raise ValueError("äänitiedosto liian suuri")
+                upl = _gemini_upload(gkey, data, v["mime"], v["title"])
+                s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log, deadline,
+                                         audio=upl)
+                for x in s["sections"]:
+                    x["start"] = None
+            else:
+                s, model = summarize_any(h["post_json"], gkey, models, v["url"], cfg.get("language", "fi"), log, deadline)
             if not s["title"] or not s["lead"]:
                 raise ValueError("tyhjä tiivistelmä")
         except Exception as ex:  # noqa: BLE001
+            if upl:
+                _gemini_delete(gkey, upl["name"])
             msg = str(ex)[:300]
             f = store["failed"].get(v["media"], {})
             f = {"n": f, "error": ""} if isinstance(f, int) else f
@@ -541,11 +655,13 @@ def run(cfg, root, helpers, log):
             log(f"Sähkeet: {v['media']} epäonnistui: {msg}")
             changed = True
             continue
+        if upl:
+            _gemini_delete(gkey, upl["name"])
         store["items"].append({
-            "video_id": v["media"], "url": v["url"], "channel": ch["name"], "channel_id": ch["channel_id"],
+            "video_id": v["media"], "url": v["url"], "channel": ch["name"], "channel_id": ch.get("channel_id") or "pod:" + ch["id"],
             "video_title": v["title"], "image": v["image"], "published": h["iso"](v["published"]),
             "duration": v["duration"], "lang": cfg.get("language", "fi"), "model": model,
-            "topic": ch.get("topic", ""),
+            "topic": ch.get("topic", ""), **({"kind": "podcast", "audio": v["audio"]} if v.get("kind") == "podcast" else {}),
             "created_at": h["iso"](h["now_utc"]()), **s,
         })
         store["failed"].pop(v["media"], None)
