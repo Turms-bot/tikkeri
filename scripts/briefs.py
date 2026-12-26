@@ -291,8 +291,9 @@ def get_json_safe(h, url):
         return []
 
 
-def run_articles(cfg, store, h, models, gkey, deadline, log):
+def run_articles(cfg, store, h, models, gkey, minutes, log):
     get = h["get"]
+    t0 = time.monotonic()
     done = {b["video_id"] for b in store["items"]}
     since = h["now_utc"]() - timedelta(days=cfg.get("lookback_days", 7))
     todo = []
@@ -309,14 +310,17 @@ def run_articles(cfg, store, h, models, gkey, deadline, log):
             status[src["id"]] = {"ok": False, "error": str(ex)[:200]}
             continue
         todo += [(src, a) for a in new]
-    store["article_status"] = {"at": h["iso"](h["now_utc"]()), "sources": status, "errors": []}
+    # Tiivistysaika lasketaan vasta keruun jälkeen (sivujen haku voi viedä minuutteja)
+    deadline = time.monotonic() + minutes * 60
+    store["article_status"] = {"at": h["iso"](h["now_utc"]()), "sources": status, "errors": [],
+                               "collect_s": round(time.monotonic() - t0), "queued": len(todo)}
     if not todo:
         return True  # tila tallennetaan
     log(f"Artikkelit: {len(todo)} uutta")
-    changed = False
     todo.sort(key=lambda sa: sa[1]["published"], reverse=True)
     for src, a in todo[: cfg.get("articles_per_run", 4)]:
-        if deadline - time.monotonic() < 90:
+        if deadline - time.monotonic() < 60:
+            store["article_status"]["stopped"] = "aikaraja"
             break
         if a.get("pdf_url"):
             try:
@@ -346,9 +350,8 @@ def run_articles(cfg, store, h, models, gkey, deadline, log):
             "duration": 0, "lang": cfg.get("language", "fi"), "model": model, "topic": src.get("topic", ""),
             "source_pdf": bool(a.get("pdf")), "created_at": h["iso"](h["now_utc"]()), **s,
         })
-        changed = True
         log(f"Artikkeli tiivistetty: {a.get('title', '')[:60]}")
-    return changed
+    return True  # tila ja nähdyt tallennetaan aina
 
 
 def _fails(f):
@@ -421,7 +424,7 @@ def run(cfg, root, helpers, log):
     art_changed = False
     if cfg.get("articles"):
         try:
-            art_changed = run_articles(cfg, store, h, models(), gkey, time.monotonic() + cfg.get("articles_time_minutes", 3) * 60, log)
+            art_changed = run_articles(cfg, store, h, models(), gkey, cfg.get("articles_time_minutes", 4), log)
         except Exception as ex:  # noqa: BLE001
             log(f"Artikkelit epäonnistui: {str(ex)[:200]}")
     if not todo:
