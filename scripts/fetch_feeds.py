@@ -623,6 +623,7 @@ def main():
                     json.dump(store, f, ensure_ascii=False, separators=(",", ":"))
                 os.replace(bpath + ".tmp", bpath)
             out["briefs_count"] = len(store.get("items", []))
+            out["brief_topics"] = list(dict.fromkeys(c.get("topic", "") for c in cfg["briefs"].get("channels", []) if c.get("topic")))
         except Exception as ex:  # noqa: BLE001
             log(f"Sähkeet epäonnistui: {ex}")
 

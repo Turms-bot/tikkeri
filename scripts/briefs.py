@@ -17,7 +17,7 @@ PROMPT_FI = """Olet kokenut suomalainen uutistoimittaja. Katso ja kuuntele täm�
 
 Kieli: kirjoita sujuvaa, luontevaa ja huoliteltua yleiskieltä kuin STT:n tai Ylen uutisessa. Vältä anglismeja ja käännöskieltä. Käytä lyhyitä, selkeitä virkkeitä. Venäläiset nimet suomalaisen translitteroinnin mukaan (esim. Putin, Medvedev, Peskov).
 
-Lähdekritiikki: tämä on kanavan oma näkemys, ei varmistettua tietoa. Kirjoita väitteet ja arviot niin, että lukija näkee kenen ne ovat ("kanavan mukaan", "juontajan arvion mukaan", "vieras X:n mukaan"). Älä lisää mitään, mitä videossa ei sanota. Jos et ole varma nimestä tai luvusta, jätä se pois.
+Lähdekritiikki: tämä on kanavan oma näkemys, ei varmistettua tietoa. Erottele selvästi tapahtuneet, varmistetut asiat puhujien arvioista ja ennusteista. Kirjoita väitteet ja arviot niin, että lukija näkee kenen ne ovat ("kanavan mukaan", "juontajan arvion mukaan", "vieras X:n mukaan"). Älä lisää mitään, mitä videossa ei sanota. Jos et ole varma nimestä tai luvusta, jätä se pois.
 
 Palauta pelkkä JSON tässä muodossa:
 {
@@ -156,6 +156,12 @@ def run(cfg, root, helpers, log):
         if not gkey:
             log("Sähkeet: GEMINI_API_KEY puuttuu, ohitetaan")
         return store, path, False
+
+    # Aihe määräytyy kanavan nykyisen asetuksen mukaan (kanavan voi siirtää aiheesta toiseen)
+    topic_of = {c["channel_id"]: c.get("topic", "") for c in cfg.get("channels", [])}
+    for b in store["items"]:
+        if b.get("channel_id") in topic_of:
+            b["topic"] = topic_of[b["channel_id"]]
 
     h = helpers
     done = {b["video_id"] for b in store["items"]}
