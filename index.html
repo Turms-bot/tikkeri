@@ -138,7 +138,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <button class="pill" data-tab="en" role="tab">English</button>
       <button class="pill" data-tab="lo" role="tab">Löydöt <span class="badge" id="loBadge">0</span></button>
       <button class="pill news-btn" id="newsBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 16h4"/></svg>Uutiset</button>
-      <button class="pill news-btn" id="briefBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></svg>Sähkeet <span class="badge" id="briefBadge" hidden>0</span></button>
+      <button class="pill news-btn" id="briefBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></svg>Tiivistelmät <span class="badge" id="briefBadge" hidden>0</span></button>
     </div>
   </header>
   <main id="main"></main>
@@ -174,12 +174,13 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
   </div>
 </div>
 
-<div class="ndrawer" id="bdrawer" role="dialog" aria-modal="true" aria-label="Sähkeet">
+<div class="ndrawer" id="bdrawer" role="dialog" aria-modal="true" aria-label="Tiivistelmät">
   <div class="npanel">
     <div class="nhead">
-      <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Sähkeet</span>
+      <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Tiivistelmät</span>
       <button class="btn" id="bClose">Sulje</button>
     </div>
+    <div class="chips" id="bChips"></div>
     <div id="bList" class="nlist"></div>
   </div>
 </div>
@@ -489,8 +490,15 @@ async function loadBriefs() {
   $('briefBadge').textContent = n; $('briefBadge').hidden = !n;
 }
 const fmtTs = sec => fmtClock(sec);
+S.btopic = store.get('btopic', '');
+const GEO = 'Venäjä ja talous';
+const topicOf = b => (!b.topic || b.topic === 'Geopolitiikka') ? GEO : b.topic;
 function renderBriefs() {
-  $('bList').innerHTML = S.briefs.length ? S.briefs.map(b => {
+  const topics = [...new Set([...(S.data?.brief_topics || []), ...S.briefs.map(topicOf)])];
+  if (!topics.includes(S.btopic)) S.btopic = topics[0] || '';
+  $('bChips').innerHTML = topics.length > 1 ? topics.map(t => `<button class="chip${S.btopic === t ? ' on' : ''}" data-btopic="${esc(t)}">${esc(t)} <span style="opacity:.6">${S.briefs.filter(b => topicOf(b) === t).length}</span></button>`).join('') : '';
+  const list = S.briefs.filter(b => topicOf(b) === S.btopic);
+  $('bList').innerHTML = list.length ? list.map(b => {
     const open = S.openBrief[b.video_id];
     const img = safeUrl(b.image);
     return `<div class="bitem">
@@ -509,7 +517,7 @@ function renderBriefs() {
         <button class="chip bmore" data-btoggle="${esc(b.video_id)}">Pienennä</button>`
       : `<button class="chip bmore" data-btoggle="${esc(b.video_id)}">Lue koko tiivistelmä</button>`}
     </div>`;
-  }).join('') : '<p class="empty">Ei sähkeitä vielä. Uusi jakso tiivistetään, kun se ilmestyy.</p>';
+  }).join('') : '<p class="empty">Ei tiivistelmiä vielä. Uusi jakso tiivistetään, kun se ilmestyy.</p>';
 }
 function openBriefs() {
   renderBriefs(); $('bdrawer').classList.add('open'); $('bClose').focus();
@@ -520,6 +528,8 @@ $('briefBtn').onclick = openBriefs;
 $('bClose').onclick = closeBriefs;
 $('bdrawer').addEventListener('click', e => {
   if (e.target.id === 'bdrawer') return closeBriefs();
+  const tp = e.target.closest('[data-btopic]');
+  if (tp) { S.btopic = tp.dataset.btopic; store.set('btopic', S.btopic); renderBriefs(); return; }
   const t = e.target.closest('[data-btoggle]');
   if (t) { const v = t.dataset.btoggle; S.openBrief[v] = !S.openBrief[v]; renderBriefs(); return; }
   const v = e.target.closest('[data-bvid]');
