@@ -416,7 +416,8 @@
     {"id": "morningstar", "name": "Morningstar", "lang": "en", "type": "youtube", "channel_id": "UChub1tZZuWn9YYHJZZYTbMg", "min_minutes": 5}
   ],
   "discover": {
-    "_ohje": "Löydöt-välilehti. Vaatii YT_API_KEY-salaisuuden. Haku tehdään joka 4. tunti.",
+    "_ohje": "Löydöt-välilehti, poistettu käytöstä 27.12.2026. Ota takaisin muuttamalla enabled: true (vaatii myös index.html-muutokset).",
+    "enabled": false,
     "every_hours": 4,
     "queries": [
       "sijoittaminen",

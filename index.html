@@ -21,7 +21,8 @@ a{color:var(--acc)}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
 h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700;letter-spacing:-.02em;color:var(--hi)}
 .sub{margin:6px 0 0;font-size:14px;color:var(--muted)}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 100%}
+#newsBtn{margin-left:auto}
 .pill{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .pill.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--line2);color:var(--hi);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
@@ -57,21 +58,10 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .tip button{border:0;background:transparent;color:var(--dim);font-size:16px;line-height:1;width:28px;height:28px;border-radius:6px}
 .more{align-self:center;min-height:48px;padding:0 28px;border-radius:999px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-size:15px;font-weight:600}
 .empty{padding:40px 0;text-align:center;color:var(--muted)}
-/* Löydöt */
-.box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.ichip{font-size:13px;color:var(--text);background:#2A241C;border:1px solid var(--line2);padding:6px 10px;border-radius:8px}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px}
-.row.playing{border-color:var(--acc)}
-.rowmain{flex:999 1 420px;min-width:0;display:flex;align-items:center;gap:16px;background:transparent;border:0;padding:0;text-align:left}
-.rthumb{position:relative;flex-shrink:0;width:160px;height:90px;border-radius:10px;overflow:hidden;background:#2A241C}
-.rthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.rtxt{min-width:0;display:flex;flex-direction:column;gap:5px}
 .btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:14px;font-weight:500}
 .btn.acc{border-color:var(--acc);color:var(--acc);font-weight:600}
 .btn.acc.on{background:var(--acc);color:var(--bg)}
-.cutrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#1B1813;font-size:14px;color:var(--muted)}
-.why{font-size:12px;font-weight:600;color:#F2A07A;background:#2A1E18;padding:3px 8px;border-radius:6px}
 /* Soitin */
 .player{position:fixed;left:0;right:0;bottom:0;background:#0F0D0A;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
 .pin{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
@@ -142,7 +132,6 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <button class="pill" data-tab="talous" role="tab">Talous</button>
       <button class="pill" data-tab="yhtio" role="tab">Yhtiöt</button>
       <button class="pill" data-tab="en" role="tab">English</button>
-      <button class="pill" data-tab="lo" role="tab">Löydöt <span class="badge" id="loBadge">0</span></button>
       <button class="pill news-btn" id="newsBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 16h4"/></svg>Uutiset</button>
       <button class="pill news-btn" id="briefBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></svg>Tiivistelmät <span class="badge" id="briefBadge" hidden>0</span></button>
     </div>
@@ -220,8 +209,7 @@ const store = {
 const S = {
   tab: ({ fi: 'talous' })[store.get('tab', 'talous')] || store.get('tab', 'talous'), company: null, kind: store.get('kind', 'all'),
   done: store.get('done', {}), pos: store.get('pos', {}),
-  followed: store.get('followed', {}), blocked: store.get('blocked', {}),
-  speed: store.get('speed', 1), showCut: false, limit: 20, playing: null, data: null
+  speed: store.get('speed', 1), limit: 20, playing: null, data: null
 };
 const lastVisit = store.get('lastVisit', null);
 setTimeout(() => store.set('lastVisit', new Date().toISOString()), 15000);
@@ -264,20 +252,16 @@ async function load() {
   render();
 }
 const allItems = () => (S.data?.items || []);
-const discItems = () => (S.data?.discover || []).filter(x => !S.blocked[x.channel_id]);
 const catOf = x => x.cat === 'yhtio' ? 'yhtio' : 'talous';
 function tabItems(tab) {
   if (tab === 'talous' || tab === 'yhtio') {
-    let list = allItems().filter(x => x.lang === 'fi');
-    const extra = discItems().filter(x => S.followed[x.channel_id]);
-    const ids = new Set(list.map(x => x.id));
-    list = list.concat(extra.filter(x => !ids.has(x.id))).filter(x => catOf(x) === tab);
+    const list = allItems().filter(x => x.lang === 'fi' && catOf(x) === tab);
     list.sort((a, b) => (b.published || '').localeCompare(a.published || ''));
     return list;
   }
   return allItems().filter(x => x.lang === tab);
 }
-const findItem = id => allItems().concat(S.data?.discover || []).find(x => x.id === id);
+const findItem = id => allItems().find(x => x.id === id);
 
 // ---- piirto ----
 function tile(it) {
@@ -321,59 +305,13 @@ function renderMain(tab) {
     <p class="note">${tab === 'yhtio' ? 'Yksittäistä yhtiötä käsittelevät jaksot tunnistetaan otsikosta automaattisesti, joten luokittelu voi joskus mennä väärin. ' : tab === 'talous' ? 'Osasta lähteistä näytetään vain talous- ja sijoitusaiheiset jaksot. ' : ''}${failed ? failed + ' lähdettä ei vastannut viimeisimmässä haussa, näytetään aiemmat jaksot.' : ''}</p>`;
 }
 
-function renderLo() {
-  const d = S.data || {};
-  if (!d.discover_at) {
-    return `<div class="box"><span class="ttl">Löydöt ei ole vielä käytössä</span>
-      <span class="age">Löydöt hakee uusia suomenkielisiä talousvideoita YouTuben hakurajapinnalla. Se tarvitsee ilmaisen YouTube API -avaimen, joka lisätään GitHubiin salaisuudeksi nimellä YT_API_KEY. Ohje on README-tiedostossa.</span></div>`;
-  }
-  const items = discItems();
-  const rows = items.map(it => {
-    const f = S.followed[it.channel_id];
-    const img = safeUrl(it.image);
-    return `<div class="row${S.playing === it.id ? ' playing' : ''}">
-      <button class="rowmain" data-play="${esc(it.id)}" aria-label="Toista: ${esc(it.title)}">
-        <span class="rthumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.duration ? `<span class="tag d" style="right:6px;bottom:6px">${fmtDur(it.duration)}</span>` : ''}</span>
-        <span class="rtxt">
-          <span class="src">${esc(it.source)}${it.subs != null ? ' · ' + Number(it.subs).toLocaleString('fi-FI') + ' tilaajaa' : ''}</span>
-          <span class="ttl" style="font-size:16px">${esc(it.title)}</span>
-          <span class="age" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${ago(it.published)}<span class="ichip" style="font-size:12px;padding:2px 8px">osuma: ${esc(it.hit)}</span></span>
-        </span>
-      </button>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button class="btn acc${f ? ' on' : ''}" data-follow="${esc(it.channel_id)}">${f ? '✓ Seurannassa' : '+ Seuraa kanavaa'}</button>
-        <button class="btn" data-block="${esc(it.channel_id)}">Estä kanava</button>
-      </div></div>`;
-  }).join('');
-  const nb = Object.keys(S.blocked).length;
-  const cut = d.discover_cut || [];
-  return `<div style="display:flex;flex-direction:column;gap:20px">
-    <div class="box">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
-        <span class="ttl">Uusia suomenkielisiä talousvideoita seuraamiesi kanavien ulkopuolelta</span>
-        <span class="lbl">Haettu ${ago(d.discover_at)} · ${items.length} ehdotusta · ${d.discover_cut_count || 0} karsittu</span>
-      </div>
-      <div class="chips"><span class="ichip">Ei Shortseja</span><span class="ichip">Vähintään 8 min</span><span class="ichip">Kanavalla ≥ 1 000 tilaajaa</span><span class="ichip">Estosanalista</span><span class="ichip">Vain suomi</span></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px">${rows || '<p class="empty">Ei uusia ehdotuksia juuri nyt.</p>'}
-      ${nb ? `<div class="lbl" style="display:flex;align-items:center;gap:12px">Estetty ${nb} ${nb === 1 ? 'kanava' : 'kanavaa'} <button class="chip" data-unblock style="color:var(--acc)">Kumoa</button></div>` : ''}
-    </div>
-    ${cut.length ? `<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px">
-      <button class="chip" data-togglecut style="align-self:flex-start">${S.showCut ? 'Piilota karsitut' : `Näytä karsitut (${d.discover_cut_count || cut.length})`}</button>
-      ${S.showCut ? cut.map(c => `<div class="cutrow"><span>${esc(c.title)} <span style="color:var(--dim)">· ${esc(c.channel)}</span></span><span class="why">${esc(c.why)}</span></div>`).join('') : ''}
-    </div>` : ''}
-    <p class="note">Seuratut kanavat näkyvät Suomi-välilehdellä tällä laitteella. Pysyvästi kanavan saa lisäämällä sen sources.json-tiedostoon.</p>
-  </div>`;
-}
-
 function render() {
   document.querySelectorAll('[data-tab]').forEach(b => {
     const on = b.dataset.tab === S.tab;
     b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
   });
   $('brand').textContent = S.tab === 'en' ? 'Ticker' : 'Tikkeri';
-  if (!['talous', 'yhtio', 'en', 'lo'].includes(S.tab)) S.tab = 'talous';
-  $('loBadge').textContent = discItems().length;
+  if (!['talous', 'yhtio', 'en'].includes(S.tab)) S.tab = 'talous';
   if (!S.data) {
     $('sub').textContent = 'Dataa ei saatu ladattua.';
     $('main').innerHTML = '<p class="empty">Syötettä ei löytynyt. Jos sivu on juuri pystytetty, aja GitHubissa Actions → Päivitä syötteet → Run workflow.</p>';
@@ -383,7 +321,7 @@ function render() {
   const nNew = allItems().filter(x => isNew(x) && !S.done[x.id]).length;
   $('sub').textContent = `Päivittyy tunnin välein · päivitetty ${g.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })}` +
     (lastVisit ? ` · ${nNew} uutta viime käynnin jälkeen` : '');
-  $('main').innerHTML = S.tab === 'lo' ? renderLo() : renderMain(S.tab);
+  $('main').innerHTML = renderMain(S.tab);
 }
 
 // ---- tapahtumat ----
@@ -396,10 +334,6 @@ document.addEventListener('click', e => {
   else if ('co' in t.dataset) { S.company = t.dataset.co || null; S.limit = 20; render(); }
   else if (t.id === 'tipClose') { $('tip').hidden = true; store.set('tipHidden', true); }
   else if (t.dataset.play) play(t.dataset.play);
-  else if (t.dataset.follow) { const c = t.dataset.follow; S.followed[c] ? delete S.followed[c] : (S.followed[c] = 1); store.set('followed', S.followed); render(); }
-  else if (t.dataset.block) { S.blocked[t.dataset.block] = 1; delete S.followed[t.dataset.block]; store.set('blocked', S.blocked); store.set('followed', S.followed); render(); }
-  else if ('unblock' in t.dataset) { S.blocked = {}; store.set('blocked', S.blocked); render(); }
-  else if ('togglecut' in t.dataset) { S.showCut = !S.showCut; render(); }
 });
 
 // ---- soitin ----

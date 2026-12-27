@@ -27,9 +27,9 @@ Talouspodcastit ja -videot yhdellä sivulla. Sivu on staattinen. GitHub Actions 
 
 Tämän jälkeen sivu päivittyy itsestään tunnin välein. Jos joku lähde ei vastaa, sen edelliset jaksot jäävät näkyviin. *Actions*-välilehden lokista näkee, mikä lähde epäonnistui.
 
-## Löydöt ja videoiden kestot (valinnainen, ilmainen)
+## YouTube API -avain (videoiden kestot ja haku)
 
-Ilman API-avainta kaikki muu toimii, mutta Löydöt-välilehti on tyhjä eikä YouTube-videoiden kestoja näytetä.
+Ilman API-avainta YouTube-videoiden kestoja ei näytetä ja YouTuben RSS-katkokset vaikuttavat enemmän. (Löydöt-välilehti poistettiin käytöstä 27.12.2026; sen voi palauttaa asettamalla `discover.enabled: true`, mutta käyttöliittymä on poistettu.)
 
 1. Mene osoitteeseen console.cloud.google.com ja kirjaudu Google-tilillä.
 2. Luo uusi projekti (esim. `tikkeri`).
@@ -37,7 +37,7 @@ Ilman API-avainta kaikki muu toimii, mutta Löydöt-välilehti on tyhjä eikä Y
 4. *APIs & Services* → *Credentials* → *Create credentials* → *API key*. Rajoita avain kohdassa *API restrictions* vain YouTube Data API v3:een.
 5. GitHubissa: *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Nimi `YT_API_KEY`, arvoksi avain.
 
-Ilmainen kiintiö on 10 000 yksikköä päivässä. Tikkeri käyttää noin 3 000: Löydöt-haku joka 4. tunti ja kestojen haku joka tunti.
+Ilmainen kiintiö on 10 000 yksikköä päivässä. Kun Löydöt on pois käytöstä, Tikkeri käyttää siitä vain murto-osan.
 
 ## Lähteiden muokkaus
 
@@ -59,7 +59,6 @@ Avaa `sources.json` GitHubissa → kynäkuvake → muokkaa → *Commit changes*.
 **Podcastin RSS-osoitteen löytää** hakemalla verkosta "podcastin nimi RSS", tai pyydä Claudea etsimään se.
 **YouTube-kanavan ID:n löytää** avaamalla kanavan sivun → *Lisää* (kuvauksen kohdalla) → *Jaa kanava* → *Kopioi kanavan tunnus*.
 
-Löydöt-välilehden **Seuraa kanavaa** tallentuu vain kyseiseen selaimeen. Pysyvästi kanavan saa seurantaan lisäämällä sen `sources.json`:iin.
 
 ## Huomioita
 
