@@ -642,10 +642,13 @@ def main():
 
     # Löydöt joka N tunti, muuten pidetään edelliset
     dcfg = cfg.get("discover", {})
-    disc, cut = prev.get("discover", []), prev.get("discover_cut", [])
-    disc_at = prev.get("discover_at")
+    if dcfg.get("queries") and dcfg.get("enabled", True):
+        disc, cut = prev.get("discover", []), prev.get("discover_cut", [])
+        disc_at = prev.get("discover_at")
+    else:  # Löydöt pois käytöstä
+        disc, cut, disc_at = [], [], None
     due = not disc_at or (now_utc() - parse_date(disc_at)) >= timedelta(hours=dcfg.get("every_hours", 4) - 0.2)
-    if key and dcfg.get("queries") and due:
+    if key and dcfg.get("queries") and dcfg.get("enabled", True) and due:
         followed = {s.get("channel_id") for s in cfg["sources"] if s.get("type") == "youtube"}
         try:
             d_items, cut = discover(dcfg, followed, key, log)
