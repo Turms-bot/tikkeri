@@ -589,6 +589,7 @@
     "articles_time_minutes": 6,
     "channels": [
       {"id": "insider-russia", "name": "Inside Russia", "channel_id": "UC9HHZMXng9reLBQmNc1Y8iA", "min_minutes": 10, "topic": "Venäjä ja talous"},
+      {"id": "voi-venaja", "name": "Voi Venäjä! -podi", "channel_id": "UCTVbbNfnM5St94c8g-rgPng", "min_minutes": 20, "max_minutes": 120, "lookback_days": 21, "topic": "Venäjä ja talous"},
       {"id": "fiia", "name": "UPI / FIIA", "channel_id": "UC0BvfjfuD7-rGamYi5TsD8A", "min_minutes": 10, "max_minutes": 120, "topic": "Venäjä ja talous"},
       {"id": "carnegie", "name": "Carnegie Endowment", "channel_id": "UCDeDd29TrRzAkSKXBCtGhxA", "min_minutes": 10, "max_minutes": 120, "title_include": ["russia", "russian", "ukrain", "kremlin", "putin", "europe", "eu ", "nato", "sanction", "economy", "economic", "energy", "trade", "china", "baltic", "nordic", "finland", "arctic", "war"], "topic": "Venäjä ja talous"},
       {"id": "chatham-house", "name": "Chatham House", "channel_id": "UCWrBgaGjj6k5ZrTxbZzd0Og", "min_minutes": 10, "max_minutes": 120, "title_include": ["russia", "russian", "ukrain", "kremlin", "putin", "europe", "eu ", "nato", "sanction", "economy", "economic", "energy", "trade", "china", "baltic", "nordic", "finland", "arctic", "war"], "topic": "Venäjä ja talous"},
