@@ -565,7 +565,8 @@ def run(cfg, root, helpers, log):
         except Exception as ex:  # noqa: BLE001
             log(f"Sähkeet {ch['id']}: {ex}")
             continue
-        new = [v for v in vids if v["media"] not in done and v["published"] and v["published"] >= since
+        ch_since = h["now_utc"]() - timedelta(days=ch["lookback_days"]) if ch.get("lookback_days") else since
+        new = [v for v in vids if v["media"] not in done and v["published"] and v["published"] >= ch_since
                and _fails(store["failed"].get(v["media"])) < 3]
         if not new:
             continue
