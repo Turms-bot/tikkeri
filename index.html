@@ -319,7 +319,9 @@ function render() {
   }
   const g = new Date(S.data.generated_at);
   const nNew = allItems().filter(x => isNew(x) && !S.done[x.id]).length;
-  $('sub').textContent = `Päivittyy tunnin välein · päivitetty ${g.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })}` +
+  const klo = g.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+  const today = g.toDateString() === new Date().toDateString();
+  $('sub').textContent = `Päivitetty ${today ? '' : g.toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' }) + ' '}klo ${klo}` +
     (lastVisit ? ` · ${nNew} uutta viime käynnin jälkeen` : '');
   $('main').innerHTML = renderMain(S.tab);
 }

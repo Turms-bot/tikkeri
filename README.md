@@ -1,6 +1,6 @@
 # Tikkeri
 
-Talouspodcastit ja -videot yhdellä sivulla. Sivu on staattinen. GitHub Actions hakee syötteet tunnin välein ja tallentaa ne tiedostoon `data/feed.json`, ja GitHub Pages näyttää sivun ilmaiseksi.
+Talouspodcastit ja -videot yhdellä sivulla. Sivu on staattinen. GitHub Actions hakee syötteet Suomen aikaa klo 8–21 välillä (tavoite tunnin välein, käytännössä GitHub ajaa harvemmin) ja tallentaa ne tiedostoon `data/feed.json`, ja GitHub Pages näyttää sivun ilmaiseksi.
 
 ## Tiedostot
 
@@ -11,7 +11,7 @@ Talouspodcastit ja -videot yhdellä sivulla. Sivu on staattinen. GitHub Actions 
 | `scripts/fetch_feeds.py` | Hakee syötteet ja kirjoittaa `data/feed.json`:n |
 | `scripts/briefs.py` | Sähkeet: pitkien YouTube-jaksojen tiivistelmät Geminillä |
 | `scripts/companies.py` | Yhtiölista, jolla jaksot jaetaan Talous- ja Yhtiöt-välilehdille |
-| `.github/workflows/update.yml` | Ajastus: ajaa skriptin tunnin välein |
+| `.github/workflows/update.yml` | Ajastus: ajaa skriptin klo 8–21 (Suomen aikaa), ei öisin |
 | `manifest.webmanifest`, `icon*` | Kotinäytön kuvake puhelimeen |
 
 ## Käyttöönotto (noin 15 min)
@@ -25,7 +25,7 @@ Talouspodcastit ja -videot yhdellä sivulla. Sivu on staattinen. GitHub Actions 
 6. **Sivu verkkoon:** *Settings* → *Pages* → *Source: Deploy from a branch* → *Branch: main*, kansio `/ (root)` → *Save*. Minuutin päästä sivu on osoitteessa `https://<käyttäjänimi>.github.io/tikkeri/`.
 7. **Puhelimeen:** avaa osoite puhelimen selaimessa → *Jaa* → *Lisää Koti-valikkoon* (iPhone) tai ⋮ → *Lisää aloitusnäyttöön* (Android).
 
-Tämän jälkeen sivu päivittyy itsestään tunnin välein. Jos joku lähde ei vastaa, sen edelliset jaksot jäävät näkyviin. *Actions*-välilehden lokista näkee, mikä lähde epäonnistui.
+Tämän jälkeen sivu päivittyy itsestään päiväsaikaan. GitHubin ajastukset viivästyvät ja jäävät usein väliin, joten todellisuudessa päivityksiä tulee muutamia päivässä. *Run workflow* ajaa päivityksen heti kellonajasta riippumatta. Jos joku lähde ei vastaa, sen edelliset jaksot jäävät näkyviin. *Actions*-välilehden lokista näkee, mikä lähde epäonnistui.
 
 ## YouTube API -avain (videoiden kestot ja haku)
 
