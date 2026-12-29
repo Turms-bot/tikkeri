@@ -2,7 +2,9 @@ name: Päivitä syötteet
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    # GitHubin ajastus on UTC-ajassa. 5–19 UTC kattaa Suomen ajan klo 8–21 sekä talvi- että kesäajalla;
+    # tarkka rajaus tehdään alla Suomen ajan mukaan.
+    - cron: "17 5-19 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,16 +19,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Tarkista kellonaika (Suomen aikaa klo 8–21)
+        id: aika
+        run: |
+          H=$(TZ=Europe/Helsinki date +%-H)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$H" -lt 8 ] || [ "$H" -ge 21 ]; }; then
+            echo "Kello on $H Suomen aikaa, ei päivitetä yöllä."
+            echo "ajo=ei" >> "$GITHUB_OUTPUT"
+          else
+            echo "ajo=kylla" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.aika.outputs.ajo == 'kylla'
       - uses: actions/setup-python@v5
+        if: steps.aika.outputs.ajo == 'kylla'
         with:
           python-version: "3.12"
       - name: Hae syötteet
+        if: steps.aika.outputs.ajo == 'kylla'
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/fetch_feeds.py
       - name: Tallenna muutokset
+        if: steps.aika.outputs.ajo == 'kylla'
         run: |
           git config user.name "tikkeri-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
