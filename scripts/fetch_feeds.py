@@ -534,6 +534,9 @@ def iso(d):
     return d.strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
 
 
+STICKY_RUNS = 26  # noin kaksi päivää päiväajoja (13 ajoa/vrk)
+
+
 def main():
     cfg = json.load(open(SOURCES, encoding="utf-8"))
     sets = cfg.get("keyword_sets", {})
@@ -604,6 +607,23 @@ def main():
             it.update({"source": src["name"], "source_id": src["id"], "lang": src["lang"],
                        "cat": cat, "companies": cos})
             sel.append(it)
+        # Syötteiden välimuistit (esim. Anchor/Spotify) palauttavat välillä vanhentuneen version, jolloin
+        # juuri ilmestynyt jakso katoaa hetkeksi. Pidetään edellisellä kerralla näkynyt jakso mukana,
+        # vaikka se puuttuisi tästä hausta, kunnes se on puuttunut noin kaksi päivää peräkkäin.
+        ids = {it["id"] for it in sel}
+        oldest = min((it["published"] for it in sel if it["published"]), default=None)
+        for it in prev_items.get(src["id"], []):
+            pub = parse_date(it.get("published"))
+            if it["id"] in ids or not oldest or not pub or pub < oldest:
+                continue
+            miss = it.get("missing_runs", 0) + 1
+            if miss > STICKY_RUNS:
+                continue
+            it = dict(it, published=pub, missing_runs=miss)
+            it["cat"], it["companies"] = classify(it["title"], "", src.get("category"), src.get("name", ""))
+            it["source"] = src["name"]
+            sel.append(it)
+            log(f"  {src['id']}: pidetään '{it['title'][:50]}' (puuttui syötteestä {miss}. kerran)")
         sel.sort(key=lambda x: x["published"] or cutoff, reverse=True)
         sel = sel[: src.get("max_items", DEFAULT_MAX_ITEMS) + 6]  # varaa kestosuodatukselle
         for it in sel:
