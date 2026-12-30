@@ -380,6 +380,36 @@
       "military",
       "nuclear",
       "defen"
+    ],
+    "turva_err": [
+      "russia",
+      "ukrain",
+      "nato",
+      "defen",
+      "military",
+      "army",
+      "navy",
+      "air force",
+      "airspace",
+      "drone",
+      "border",
+      "narva",
+      "kaliningrad",
+      "sabotage",
+      "undersea cable",
+      "shadow fleet",
+      "security police",
+      "kapo",
+      "intelligence",
+      "conscript",
+      "ammunition",
+      "missile",
+      "hybrid",
+      "cyber",
+      "belarus",
+      "putin",
+      "kremlin",
+      "sanction"
     ]
   },
   "sources": [
@@ -523,6 +553,13 @@
         "lang": "en",
         "rss": "https://www.theguardian.com/uk/business/rss",
         "include": "talous_en"
+      },
+      {
+        "id": "err-news",
+        "name": "ERR News",
+        "lang": "en",
+        "rss": "https://news.err.ee/rss",
+        "include": "turva_err"
       }
     ]
   },
@@ -615,7 +652,8 @@
       {"id": "sceeus", "name": "SCEEUS", "type": "html_list", "url": "https://sceeus.se/en/publications/", "link_regex": "href=\"(https://sceeus\\.se/en/publications/[a-z0-9-]+/)\"", "max_items": 10, "topic": "Venäjä ja talous"},
       {"id": "nupi", "name": "NUPI", "type": "html_list", "url": "https://www.nupi.no/en/publications", "link_regex": "href=\"(/en/publications/cristin-pub/[a-z0-9-]+)\"", "max_items": 10, "title_include": ["russia", "ukrain", "nato", "defen", "security", "military", "arctic", "greenland", "baltic", "nordic", "deterren", "nuclear", "hybrid", "war", "missile", "drone", "china", "belarus", "moldova", "georgia", "armenia", "kremlin", "putin", "sanction", "intelligence", "cyber", "alliance", "army", "navy", "sabotage", "shadow fleet", "ceasefire", "truce"], "topic": "Turvallisuus"},
       {"id": "diis", "name": "DIIS", "type": "html_list", "url": "https://www.diis.dk/en/diis-policy-briefs", "link_regex": "href=\"(/en/research/[a-z0-9-]+)\"", "max_items": 12, "title_include": ["russia", "ukrain", "nato", "defen", "security", "military", "arctic", "greenland", "baltic", "nordic", "deterren", "nuclear", "hybrid", "war", "missile", "drone", "china", "belarus", "moldova", "georgia", "armenia", "kremlin", "putin", "sanction", "intelligence", "cyber", "alliance", "army", "navy", "sabotage", "shadow fleet", "ceasefire", "truce"], "topic": "Turvallisuus"},
-      {"id": "cms-ku", "name": "Center for Militære Studier", "type": "html_list", "url": "https://www.ku.dk/cms/publikationer", "link_regex": "href=\"((?:https://www\\.ku\\.dk)?/cms/om/nyheder/[a-z0-9-]+)\"", "max_items": 6, "pdf": true, "pdf_prefer": "memo", "title_include": ["rusland", "ukrain", "nato", "forsvar", "sikkerhed", "militær", "arktis", "grønland", "østersø", "norden", "afskrækk", "nuklear", "hybrid", "krig", "missil", "drone", "kina", "efterretning", "cyber", "alliance", "hær", "flåde", "sabotage", "security", "military", "nuclear", "defen"], "topic": "Turvallisuus"}
+      {"id": "cms-ku", "name": "Center for Militære Studier", "type": "html_list", "url": "https://www.ku.dk/cms/publikationer", "link_regex": "href=\"((?:https://www\\.ku\\.dk)?/cms/om/nyheder/[a-z0-9-]+)\"", "max_items": 6, "pdf": true, "pdf_prefer": "memo", "title_include": ["rusland", "ukrain", "nato", "forsvar", "sikkerhed", "militær", "arktis", "grønland", "østersø", "norden", "afskrækk", "nuklear", "hybrid", "krig", "missil", "drone", "kina", "efterretning", "cyber", "alliance", "hær", "flåde", "sabotage", "security", "military", "nuclear", "defen"], "topic": "Turvallisuus"},
+      {"id": "icds", "name": "ICDS", "type": "rss", "url": "https://icds.ee/en/category/publications/feed/", "max_items": 12, "title_include": ["russia", "ukrain", "nato", "defen", "security", "military", "arctic", "greenland", "baltic", "nordic", "deterren", "nuclear", "hybrid", "war", "missile", "drone", "china", "belarus", "moldova", "georgia", "armenia", "kremlin", "putin", "sanction", "intelligence", "cyber", "alliance", "army", "navy", "sabotage", "shadow fleet", "ceasefire", "truce"], "topic": "Turvallisuus"}
     ],
     "podcasts": [
       {"id": "mpkk", "name": "Maanpuolustuskorkeakoulu", "rss": "https://anchor.fm/s/51301c6c/podcast/rss", "topic": "Turvallisuus", "lookback_days": 30, "max_minutes": 90, "max_items": 4}
