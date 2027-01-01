@@ -90,6 +90,19 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .nmeta span{color:var(--dim);font-weight:500;text-transform:none;letter-spacing:0}
 .ntitle{font-size:16px;font-weight:600;line-height:1.35;color:var(--hi)}
 .nsum{font-size:14px;line-height:1.5;color:var(--muted)}
+.ntabs{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ntab{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:14px;font-weight:600}
+.ntab.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.wintro{font-size:15px;line-height:1.55;color:var(--text)}
+.wmeta{font-size:12px;color:var(--dim)}
+.witem{padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.wwhy{font-size:14px;line-height:1.5;color:var(--text);border-left:3px solid var(--acc);padding-left:10px}
+.wfacts{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.wsrc summary{cursor:pointer;font-size:13px;color:var(--acc);list-style:none;min-height:32px;display:flex;align-items:center}
+.wsrc summary::-webkit-details-marker{display:none}
+.wsrc a{display:block;font-size:13px;line-height:1.4;color:var(--muted);text-decoration:none;padding:5px 0}
+.wsrc a:hover{color:var(--hi)}
+.wsrc a b{color:var(--acc2);font-weight:600}
 .bitem{padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .bhead{display:flex;gap:12px;align-items:flex-start}
 .bthumb{flex-shrink:0;width:96px;height:54px;border-radius:7px;overflow:hidden;background:#2A241C;position:relative;border:0;padding:0}
@@ -157,15 +170,22 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 </div>
 <audio id="audio" preload="none"></audio>
 
-<div class="ndrawer" id="ndrawer" role="dialog" aria-modal="true" aria-label="Talousuutiset">
+<div class="ndrawer" id="ndrawer" role="dialog" aria-modal="true" aria-label="Uutiset">
   <div class="npanel">
     <div class="nhead">
-      <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Talousuutiset</span>
+      <span class="ttl" style="font-size:20px;font-family:'Space Grotesk',sans-serif">Uutiset</span>
       <button class="btn" id="nClose">Sulje</button>
     </div>
-    <div class="chips" id="nChips"></div>
-    <div id="nList" class="nlist"></div>
-    <p class="note">Otsikot ja tiivistelmät tulevat lehtien omista uutissyötteistä. Klikkaus avaa jutun alkuperäisellä sivulla.</p>
+    <div class="ntabs" role="tablist">
+      <button class="ntab" data-ntab="day" role="tab">Päivän uutiset</button>
+      <button class="ntab" data-ntab="world" role="tab">Maailma viikolla</button>
+    </div>
+    <div id="nDay">
+      <div class="chips" id="nChips"></div>
+      <div id="nList" class="nlist"></div>
+      <p class="note">Otsikot ja tiivistelmät tulevat lehtien omista uutissyötteistä. Klikkaus avaa jutun alkuperäisellä sivulla.</p>
+    </div>
+    <div id="nWorld" hidden></div>
   </div>
 </div>
 
@@ -409,7 +429,53 @@ function renderNews() {
       ${n.summary ? `<span class="nsum">${esc(n.summary)}</span>` : ''}
     </a>`).join('') : '<p class="empty">Ei uutisia vielä. Ne tulevat seuraavassa päivityksessä.</p>';
 }
-function openNews() { renderNews(); $('ndrawer').classList.add('open'); $('nClose').focus(); }
+S.ntab = store.get('ntab', 'day');
+S.wweek = null;
+async function loadWorld() {
+  if (S.world) return;
+  try {
+    const r = await fetch('data/world.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store' });
+    S.world = r.ok ? await r.json() : { issues: [] };
+  } catch { S.world = { issues: [] }; }
+}
+const KIND = { konflikti: 'Konflikti', humanitaarinen: 'Humanitaarinen', politiikka: 'Politiikka', talous: 'Talous', ilmasto: 'Ilmasto', teknologia: 'Teknologia', muu: 'Muu' };
+function fmtPeriod(p) {
+  const m = (p || '').match(/(\d{4})-(\d{2})-(\d{2}).(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${+m[3]}.${+m[2]}.–${+m[6]}.${+m[5]}.${m[4]}` : (p || '');
+}
+function renderWorld() {
+  const iss = S.world?.issues || [];
+  if (!iss.length) {
+    $('nWorld').innerHTML = `<p class="empty">${S.world ? 'Ensimmäinen viikkokooste tehdään seuraavassa päivityksessä.' : 'Ladataan…'}</p>`;
+    return;
+  }
+  const cur = iss.find(i => i.week === S.wweek) || iss[0];
+  const weeks = iss.length > 1 ? `<div class="chips">${iss.slice(0, 6).map(i => `<button class="chip${i === cur ? ' on' : ''}" data-wweek="${esc(i.week)}">vk ${+i.week.split('-W')[1]}</button>`).join('')}</div>` : '';
+  $('nWorld').innerHTML = `${weeks}
+    <div class="witem" style="border-bottom:0;padding-bottom:4px">
+      <span class="nmeta">Viikko ${+cur.week.split('-W')[1]} <span>· ${esc(fmtPeriod(cur.period))}</span></span>
+      ${cur.intro ? `<p class="wintro">${esc(cur.intro)}</p>` : ''}
+      <span class="wmeta">Koottu ${cur.n_items} jutusta · ${esc((cur.sources || []).join(', '))}</span>
+    </div>
+    ${cur.topics.map(t => `<div class="witem">
+      <span class="nmeta">${esc(t.region)}${t.kind ? ` <span>· ${esc(KIND[t.kind] || t.kind)}</span>` : ''}</span>
+      <span class="ntitle">${esc(t.title)}</span>
+      <span class="nsum">${esc(t.summary)}</span>
+      ${t.why ? `<span class="wwhy">${esc(t.why)}</span>` : ''}
+      ${t.facts?.length ? `<ul class="wfacts">${t.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+      <details class="wsrc"><summary>Lähteissä ${t.n_items} ${t.n_items === 1 ? 'juttu' : 'juttua'} · ${t.n_sources} ${t.n_sources === 1 ? 'lähde' : 'lähdettä'} ▾</summary>
+        ${t.sources.map(x => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener"><b>${esc(x.source)}</b> · ${esc(x.title)}</a>`).join('')}
+      </details>
+    </div>`).join('')}
+    <p class="note">Aiheet valitsee ja tekstit kirjoittaa Gemini kansainvälisten uutiskanavien otsikoiden ja ingressien pohjalta. Tarkista tärkeät asiat alkuperäisistä jutuista.</p>`;
+}
+async function setNtab(t) {
+  S.ntab = t; store.set('ntab', t);
+  document.querySelectorAll('.ntab').forEach(b => { b.classList.toggle('on', b.dataset.ntab === t); b.setAttribute('aria-selected', b.dataset.ntab === t); });
+  $('nDay').hidden = t !== 'day'; $('nWorld').hidden = t !== 'world';
+  if (t === 'world') { renderWorld(); await loadWorld(); renderWorld(); } else renderNews();
+}
+function openNews() { setNtab(S.ntab); $('ndrawer').classList.add('open'); $('nClose').focus(); }
 function closeNews() { $('ndrawer').classList.remove('open'); $('newsBtn').focus(); }
 $('newsBtn').onclick = openNews;
 $('nClose').onclick = closeNews;
@@ -417,6 +483,10 @@ $('ndrawer').addEventListener('click', e => {
   if (e.target.id === 'ndrawer') closeNews();
   const c = e.target.closest('[data-nlang]');
   if (c) { S.nlang = c.dataset.nlang; store.set('nlang', S.nlang); renderNews(); }
+  const nt = e.target.closest('[data-ntab]');
+  if (nt) setNtab(nt.dataset.ntab);
+  const ww = e.target.closest('[data-wweek]');
+  if (ww) { S.wweek = ww.dataset.wweek; renderWorld(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ndrawer').classList.contains('open')) closeNews(); });
 

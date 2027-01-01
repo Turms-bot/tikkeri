@@ -613,6 +613,65 @@
       }
     ]
   },
+  "world": {
+    "_ohje": "Maailma viikolla -kooste Uutiset-paneelissa. Otsikot kerätään joka ajossa, ja Gemini kokoaa niistä koosteen kerran viikossa (weekday 0 = maanantai, Suomen aikaa). Kooste perustuu vain näiden lähteiden otsikoihin ja ingresseihin.",
+    "enabled": true,
+    "weekday": 0,
+    "pool_days": 8,
+    "topics_min": 6,
+    "topics_max": 8,
+    "max_items": 900,
+    "min_items": 30,
+    "keep_issues": 8,
+    "model": "auto",
+    "feeds": [
+      {
+        "id": "france24",
+        "name": "France 24",
+        "rss": "https://www.france24.com/en/rss"
+      },
+      {
+        "id": "france24-africa",
+        "name": "France 24",
+        "rss": "https://www.france24.com/en/africa/rss"
+      },
+      {
+        "id": "france24-asia",
+        "name": "France 24",
+        "rss": "https://www.france24.com/en/asia-pacific/rss"
+      },
+      {
+        "id": "france24-mideast",
+        "name": "France 24",
+        "rss": "https://www.france24.com/en/middle-east/rss"
+      },
+      {
+        "id": "france24-americas",
+        "name": "France 24",
+        "rss": "https://www.france24.com/en/americas/rss"
+      },
+      {
+        "id": "aljazeera",
+        "name": "Al Jazeera",
+        "rss": "https://www.aljazeera.com/xml/rss/all.xml"
+      },
+      {
+        "id": "bbc-world",
+        "name": "BBC World",
+        "rss": "https://feeds.bbci.co.uk/news/world/rss.xml"
+      },
+      {
+        "id": "new-humanitarian",
+        "name": "The New Humanitarian",
+        "rss": "https://www.thenewhumanitarian.org/rss/all.xml"
+      },
+      {
+        "id": "crisis-group",
+        "name": "Crisis Group",
+        "rss": "https://www.crisisgroup.org/rss.xml"
+      }
+    ]
+  },
   "briefs": {
     "_ohje": "Sähkeet: pitkien YouTube-jaksojen tiivistelmät Gemini API:lla (vaatii GEMINI_API_KEY- ja YT_API_KEY-salaisuudet). language: fi tai en. model: auto = uusin vakaa Flash-malli. Kanavakohtaisesti: min_minutes / max_minutes = pituusrajat, title_include = otsikossa pitää olla jokin sanoista, topic = aihe; jokainen aihe saa oman välilehden Tiivistelmät-paneeliin. daily_minutes = päiväbudjetti (ilmainen kiintiö 8 h). time_budget_minutes = tiivistykseen käytettävä aika yhdellä ajolla (GitHubin raja 20 min). articles = kirjoitetut lähteet (type: rss, html_list = listasivu + link_regex, wp_json = WordPress-rajapinta; pdf: true = tiivistetään PDF-raportti, jos sellainen on). articles_per_run = montako artikkelia yhdellä ajolla. podcasts = podcastit, joiden ääni tiivistetään (rss, topic, lookback_days, max_minutes).",
     "language": "fi",
