@@ -669,7 +669,10 @@
         "id": "crisis-group",
         "name": "Crisis Group",
         "rss": "https://www.crisisgroup.org/rss.xml"
-      }
+      },
+      {"id": "lowy-interpreter", "name": "Lowy Institute", "rss": "https://www.lowyinstitute.org/the-interpreter/rss.xml"},
+      {"id": "aspi-strategist", "name": "ASPI Strategist", "rss": "https://www.aspistrategist.org.au/feed/"},
+      {"id": "rnz-pacific", "name": "RNZ Pacific", "rss": "https://www.rnz.co.nz/rss/pacific.xml"}
     ]
   },
   "briefs": {
