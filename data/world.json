@@ -1,0 +1,47 @@
+{
+ "issues": [],
+ "status": {
+  "france24": {
+   "ok": true,
+   "new": 24
+  },
+  "france24-africa": {
+   "ok": true,
+   "new": 13
+  },
+  "france24-asia": {
+   "ok": true,
+   "new": 17
+  },
+  "france24-mideast": {
+   "ok": true,
+   "new": 19
+  },
+  "france24-americas": {
+   "ok": true,
+   "new": 27
+  },
+  "aljazeera": {
+   "ok": true,
+   "new": 25
+  },
+  "bbc-world": {
+   "ok": true,
+   "new": 37
+  },
+  "new-humanitarian": {
+   "ok": true,
+   "new": 0
+  },
+  "crisis-group": {
+   "ok": true,
+   "new": 1
+  }
+ },
+ "error": {
+  "at": "2027-01-01T12:17:06Z",
+  "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "pool_size": 163,
+ "updated_at": "2027-01-01T12:17:06Z"
+}
