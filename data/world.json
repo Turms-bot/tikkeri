@@ -260,7 +260,7 @@
  "status": {
   "france24": {
    "ok": true,
-   "new": 3
+   "new": 0
   },
   "france24-africa": {
    "ok": true,
@@ -280,7 +280,7 @@
   },
   "aljazeera": {
    "ok": true,
-   "new": 4
+   "new": 0
   },
   "bbc-world": {
    "ok": true,
@@ -293,9 +293,21 @@
   "crisis-group": {
    "ok": true,
    "new": 0
+  },
+  "lowy-interpreter": {
+   "ok": true,
+   "new": 0
+  },
+  "aspi-strategist": {
+   "ok": true,
+   "new": 11
+  },
+  "rnz-pacific": {
+   "ok": true,
+   "new": 18
   }
  },
  "error": null,
- "pool_size": 204,
- "updated_at": "2027-01-01T17:56:39Z"
+ "pool_size": 233,
+ "updated_at": "2027-01-01T18:00:47Z"
 }
