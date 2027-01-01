@@ -1,4 +1,4 @@
-"""Maailma viikolla: kansainvälisten uutislähteiden viikkokooste.
+"""Katveessa: kansainvälisten uutislähteiden viikkokooste.
 
 Joka ajossa kansainvälisten lähteiden otsikot kerätään viikon pooliin (data/world_pool.json).
 Kerran viikossa (maanantaina, ensimmäisellä ajolla) Gemini kokoaa poolista 6–8 globaalisti
@@ -21,7 +21,7 @@ except Exception:  # noqa: BLE001
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/"
 
 PROMPT = """Olet kokenut ulkomaantoimittaja, joka laatii suomalaiselle lukijalle viikoittaisen katsauksen
-"Maailma viikolla". Alla on kansainvälisten uutislähteiden otsikoita ja ingressejä viimeisen viikon ajalta.
+"Katveessa". Alla on kansainvälisten uutislähteiden otsikoita ja ingressejä viimeisen viikon ajalta.
 
 TEHTÄVÄ
 Valitse materiaalista {n_min}–{n_max} globaalisti merkittävää aihetta, jotka jäävät pohjoismaisessa
@@ -177,10 +177,10 @@ def run(cfg, h, root, log):
             store["issues"] = [issue] + [i for i in store["issues"] if i["week"] != issue["week"]]
             store["issues"] = store["issues"][: cfg.get("keep_issues", 8)]
             store["error"] = None
-            log(f"Maailma viikolla: kooste {issue['week']} valmis, {len(issue['topics'])} aihetta {issue['n_items']} jutusta")
+            log(f"Katveessa: kooste {issue['week']} valmis, {len(issue['topics'])} aihetta {issue['n_items']} jutusta")
         except Exception as ex:  # noqa: BLE001
             store["error"] = {"at": h["iso"](now), "error": str(ex)[:300]}
-            log(f"Maailma viikolla epäonnistui (yritetään seuraavassa ajossa): {str(ex)[:200]}")
+            log(f"Katveessa epäonnistui (yritetään seuraavassa ajossa): {str(ex)[:200]}")
     store["pool_size"] = len(pool)
     store["updated_at"] = h["iso"](now)
     json.dump(store, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
