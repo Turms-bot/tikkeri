@@ -719,6 +719,14 @@ def main():
         "discover_at": disc_at,
         "status": status,
     }
+    # Maailma viikolla: kansainvälisten lähteiden viikkokooste, oma tiedosto data/world.json
+    if cfg.get("world"):
+        try:
+            import world
+            world.run(cfg["world"], {"get": get, "get_json": get_json, "post_json": post_json,
+                                     "now_utc": now_utc, "iso": iso, "parse_date": parse_date}, ROOT, log)
+        except Exception as ex:  # noqa: BLE001
+            log(f"Maailma viikolla epäonnistui: {ex}")
     # Sähkeet (pitkien videoiden tiivistelmät), oma tiedosto data/briefs.json
     if cfg.get("briefs"):
         try:
