@@ -178,7 +178,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
     </div>
     <div class="ntabs" role="tablist">
       <button class="ntab" data-ntab="day" role="tab">Päivän uutiset</button>
-      <button class="ntab" data-ntab="world" role="tab">Maailma viikolla</button>
+      <button class="ntab" data-ntab="world" role="tab">Katveessa</button>
     </div>
     <div id="nDay">
       <div class="chips" id="nChips"></div>
@@ -453,6 +453,7 @@ function renderWorld() {
   const weeks = iss.length > 1 ? `<div class="chips">${iss.slice(0, 6).map(i => `<button class="chip${i === cur ? ' on' : ''}" data-wweek="${esc(i.week)}">vk ${+i.week.split('-W')[1]}</button>`).join('')}</div>` : '';
   $('nWorld').innerHTML = `${weeks}
     <div class="witem" style="border-bottom:0;padding-bottom:4px">
+      <span class="wintro" style="color:var(--muted);font-size:14px">Viikon merkittäviä tapahtumia, jotka jäävät pohjoismaisessa mediassa vähälle huomiolle.</span>
       <span class="nmeta">Viikko ${+cur.week.split('-W')[1]} <span>· ${esc(fmtPeriod(cur.period))}</span></span>
       ${cur.intro ? `<p class="wintro">${esc(cur.intro)}</p>` : ''}
       <span class="wmeta">Koottu ${cur.n_items} jutusta · ${esc((cur.sources || []).join(', '))}</span>

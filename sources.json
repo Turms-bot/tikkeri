@@ -614,7 +614,7 @@
     ]
   },
   "world": {
-    "_ohje": "Maailma viikolla -kooste Uutiset-paneelissa. Otsikot kerätään joka ajossa, ja Gemini kokoaa niistä koosteen kerran viikossa (weekday 0 = maanantai, Suomen aikaa). Kooste perustuu vain näiden lähteiden otsikoihin ja ingresseihin.",
+    "_ohje": "Katveessa -kooste Uutiset-paneelissa. Otsikot kerätään joka ajossa, ja Gemini kokoaa niistä koosteen kerran viikossa (weekday 0 = maanantai, Suomen aikaa). Kooste perustuu vain näiden lähteiden otsikoihin ja ingresseihin.",
     "enabled": true,
     "weekday": 0,
     "pool_days": 8,

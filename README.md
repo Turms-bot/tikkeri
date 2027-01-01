@@ -83,6 +83,6 @@ Tarvitaan `GEMINI_API_KEY`-salaisuus (ilmainen avain: aistudio.google.com → Ge
 
 `briefs.podcasts` tiivistää podcast-jaksot äänestä (esim. Maanpuolustuskorkeakoulun Sotataidon ytimessä). Jakso ladataan, siirretään Geminin Files API:in, tiivistetään samalla ohjeella kuin videot ja poistetaan Geministä heti perään. Asetukset: `rss`, `topic`, `lookback_days`, `max_minutes`, `max_items`. Jaksojen kesto lasketaan samaan päiväbudjettiin kuin videot.
 
-### Maailma viikolla (Uutiset-paneelin toinen välilehti)
+### Katveessa (Uutiset-paneelin toinen välilehti)
 
 `scripts/world.py` kerää joka ajossa kansainvälisten lähteiden (France 24, Al Jazeera, BBC World, The New Humanitarian, Crisis Group) otsikot viikon pooliin (`data/world_pool.json`). Kerran viikossa, maanantain ensimmäisellä ajolla, Gemini valitsee niistä 6–8 globaalisti merkittävää aihetta, jotka jäävät pohjoismaisessa mediassa helposti vähälle huomiolle, ja kirjoittaa niistä suomenkielisen koosteen (`data/world.json`, 8 viimeistä viikkoa). Aiheet, joille Gemini ei pysty osoittamaan lähdettä materiaalista, jätetään pois. Asetukset ovat `sources.json`-tiedoston `world`-osiossa.
