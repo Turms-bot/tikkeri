@@ -1,33 +1,290 @@
 {
- "issues": [],
+ "issues": [
+  {
+   "week": "2026-W53",
+   "generated_at": "2027-01-01T13:13:02Z",
+   "period": "2026-12-24–2027-01-01",
+   "model": "gemini-3.6-flash",
+   "n_items": 170,
+   "sources": [
+    "Al Jazeera",
+    "BBC World",
+    "Crisis Group",
+    "France 24"
+   ],
+   "intro": "Kansainvälisellä uutisviikolla huomio keskittyi geopoliittisten jännitteiden kärjistymiseen Karibialla ja Afrikan sarvessa sekä vakaviin humanitaarisiin kriiseihin Keski-Afrikassa. Samaan aikaan Yhdysvaltain ja Kiinan välinen kauppasota syveni uusiin autoteollisuuden rajoituksiin, ja YK:n pitkäaikainen rauhanturvaoperaatio Libanonissa tuli päätökseensä.",
+   "topics": [
+    {
+     "title": "Yhdysvaltain sotilasisku Kuubaan kärjistää suhteita ja herättää alueellista huolta",
+     "region": "Kuuba / Yhdysvallat",
+     "kind": "konflikti",
+     "summary": "Yhdysvallat teki sotilaallisen iskun telakalle Havannassa tuhoakseen lennokkeja ja ohjuksia, joiden Yhdysvaltain hallinto väitti muodostavan uhan maalleen. Kuuban presidentti Miguel Díaz-Canel ja maansa YK-lähetystö ovat kiistäneet väitteet ja todenneet, ettei Kuuballa ole hyökkäysaseita Yhdysvaltoja vastaan. Useat maat, kuten Meksiko, Kanada ja Brasilia, ovat vaatineet Yhdysvaltoja kunnioittamaan Kuuban suvereniteettia ja välttämään voimankäytön eskalaatiota. Yhdysvaltain presidentti Donald Trump on ilmoittanut kaikkien vaihtoehtojen olevan pöydällä ja esittänyt arvioita Castron suvun vallasta luopumisesta.",
+     "why": "Sotilaallinen voimankäyttö ja jännitteiden kasvu Horjuttavat Karibian ja Latinalaisen Amerikan alueellista vakautta sekä kansainvälisen oikeuden noudattamista.",
+     "facts": [
+      "Yhdysvaltain sotilasisku osui telakalle Havannassa (France 24)",
+      "Kuuban YK-suurlähettilään Ernesto Soberon Guzmanin mukaan maalla ei ole hyökkäysaseita Yhdysvaltoja vastaan (France 24)"
+     ],
+     "n_items": 9,
+     "n_sources": 3,
+     "sources": [
+      {
+       "source": "France 24",
+       "title": "Trump raises Castro family on Cuba",
+       "url": "https://www.france24.com/en/trump-raises-castro-family-on-cuba",
+       "published": "2027-01-01T13:03:19Z"
+      },
+      {
+       "source": "BBC World",
+       "title": "Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country",
+       "url": "https://www.bbc.co.uk/news/articles/c6d99l5721g3o?at_medium=RSS&at_campaign=rss",
+       "published": "2027-01-01T10:41:37Z"
+      },
+      {
+       "source": "Al Jazeera",
+       "title": "Cuba ready for ‘serious’ US talks after attack: What do Havana, Trump want?",
+       "url": "https://www.aljazeera.com/news/2027/1/1/cuba-ready-for-serious-us-talks-after-attack-what-do-havana-trump-want?traffic_source=rss",
+       "published": "2027-01-01T10:37:01Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Cuba calls for 'respectful' dialogue with US, deploys anti-aircraft guns in Havana",
+       "url": "https://www.france24.com/en/americas/20261231-cuba-calls-for-respectful-dialogue-with-us-deploys-anti-aircraft-guns-in-havana",
+       "published": "2026-12-31T19:54:04Z"
+      },
+      {
+       "source": "France 24",
+       "title": "US intelligence contradicts Trump's justification for Cuba strikes",
+       "url": "https://www.france24.com/en/video/20261231-us-intelligence-contradicts-trump-s-justification-for-cuba-strikes",
+       "published": "2026-12-31T14:52:45Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Cuban drones 'never' posed threat to US, President Diaz-Canel says",
+       "url": "https://www.france24.com/en/americas/20261230-live-trump-says-washington-is-having-extremely-good-talks-with-cuba",
+       "published": "2026-12-30T03:20:20Z"
+      }
+     ]
+    },
+    {
+     "title": "Kongon demokraattista tasavaltaa koettelevat Ebola-epidemia ja tuhoisat tulvat",
+     "region": "Kongon demokraattinen tasavalta",
+     "kind": "humanitaarinen",
+     "summary": "Kongon demokraattisessa tasavallassa kamppaillaan maata koettelevan 17. Ebola-epidemian parissa, joka on hallituksen tietojen mukaan vaatinut jo yli 7 000 ihmisen hengen. Kyseessä on viruksen muoto, johon ei ole vielä hyväksyttyä rokotetta tai hoitoa. Samaan aikaan pääkaupunki Kinshasan rankkasateet ja tulvat ovat vaatineet ainakin 115 ihmisen hengen. Tulvat ja maavyöryt ovat tukkeuttaneet kaupungin puutteellisia viemärijärjestelmiä ja jättäneet tuhansia kotitalouksia ilman suojaa.",
+     "why": "Tilanne muodostaa laajamittaisen humanitaarisen ja terveydellisen hätätilan Keski-Afrikassa ja vaatii kansainvälistä huomiota.",
+     "facts": [
+      "Yli 7 000 ihmistä on kuollut Ebolaan Kongon demokraattisessa tasavallassa (Kongon hallituksen tiedot / France 24)",
+      "Kinshasan tulvissa on kuollut ainakin 115 ihmistä ja yli 5 600 kotitaloutta on kärsinyt (Paikalliset viranomaiset / France 24)"
+     ],
+     "n_items": 3,
+     "n_sources": 1,
+     "sources": [
+      {
+       "source": "France 24",
+       "title": "Ebola death toll tops 7,000 in record outbreak, government data shows",
+       "url": "https://www.france24.com/en/africa/20261226-ebola-death-toll-tops-7-000-in-record-outbreak-government-data-shows",
+       "published": "2026-12-26T10:12:49Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Ndjili River overflows banks, causing landslides",
+       "url": "https://www.france24.com/en/ndjili-river-overflows-banks-causing-landslides",
+       "published": "2026-12-25T13:54:41Z"
+      },
+      {
+       "source": "France 24",
+       "title": "At least 115 people killed in DR Congo after days of flooding in Kinshasa",
+       "url": "https://www.france24.com/en/africa/20261225-at-least-115-people-killed-in-dr-congo-after-days-of-flooding-in-kinshasa",
+       "published": "2026-12-25T10:38:01Z"
+      }
+     ]
+    },
+    {
+     "title": "Sudanin konflikti laajenee kohti Etiopian rajaa",
+     "region": "Sudan / Etiopia",
+     "kind": "konflikti",
+     "summary": "Sudanin armeijan ja puolisotilaallisten RSF-joukkojen välinen taistelu uhkaa laajentua alueelliseksi sodaksi Etiopian rajalla. Sudanin viranomaisten mukaan maalla on todisteita siitä, että RSF on tehnyt lennokki-iskuja Etiopian alueelta käsin, minkä seurauksena Sudan on kutsunut suurlähettiläänsä kotiin ja julistanut Etiopian hyökkääjävaltasi. YK on ilmaissut huolensa rajan yli tehdyistä hyökkäyksistä. Samaan aikaan sodan jaloista paenneet siviilit kärsivät omaisuutensa kaappauksista ja hyväksikäytöstä.",
+     "why": "Konfliktin leviämisellä Etiopian ja Sudanin väliseksi rajasodaksi on suuri riski destabiloida koko Afrikan sarven aluetta.",
+     "facts": [
+      "Sudan kutsui suurlähettiläänsä kotiin Etiopiasta ja julisti maan hyökkääjävaltioksi (France 24)",
+      "YK ilmaisi huolensa RSF-joukkojen rajan yli tekemistä iskuista (France 24)"
+     ],
+     "n_items": 4,
+     "n_sources": 2,
+     "sources": [
+      {
+       "source": "Al Jazeera",
+       "title": "Ethiopia’s elusive quest for regional hegemony",
+       "url": "https://www.aljazeera.com/opinions/2027/1/1/ethiopias-elusive-quest-for-regional-hegemony?traffic_source=rss",
+       "published": "2027-01-01T11:59:41Z"
+      },
+      {
+       "source": "Al Jazeera",
+       "title": "Stolen cars, lost livelihoods: Sudanese pledge to recover losses from war",
+       "url": "https://www.aljazeera.com/features/2027/1/1/stolen-cars-lost-livelihoods-sudanese-pledge-to-recover-losses-from-war?traffic_source=rss",
+       "published": "2027-01-01T11:15:34Z"
+      },
+      {
+       "source": "Al Jazeera",
+       "title": "As Sudan war shifts to Ethiopian border, fears of a wider conflict mount",
+       "url": "https://www.aljazeera.com/news/2027/1/1/as-sudan-war-shifts-to-ethiopian-border-fears-of-a-wider-conflict-mount?traffic_source=rss",
+       "published": "2027-01-01T07:10:27Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Sudan hits out at Ethiopia over RSF cross-border attacks",
+       "url": "https://www.france24.com/en/tv-shows/eye-on-africa/20261229-sudan-clashes-with-ethiopia-over-rsf-cross-border-attacks",
+       "published": "2026-12-29T00:38:49Z"
+      }
+     ]
+    },
+    {
+     "title": "Syrjäytetyn pääministeri Hasinan paluuyritys kärjistää Bangladeshin ja Intian suhteita",
+     "region": "Bangladesh / Intia",
+     "kind": "politiikka",
+     "summary": "Bangladeshin viranomaiset ovat ilmaisseet syvän huolensa Intian viranomaisten mahdollisesta osuudesta syrjäytetyn pääministeri Sheikh Hasinan pyrkimyksessä palata maahan maaraajan kautta. Intiassa paossa elävä Hasina, jolle on langetettu Bangladeshissa kuolemantuomio rikoksista ihmisyyttä vastaan, pyrki palaamaan rajan yli Benapolessa. Bangladeshin viranomaiset estivät pääsyn maahan ja varoittivat Hasinan joutuvan välittömästi pidätetyksi. Tapaus on lisännyt poliittisia levottomuuksia ja mielenosoituksia rajoilla.",
+     "why": "Sisäpolitiikan kriisi ja kahden Etelä-Aasian maan välinen diplomaattinen jännite uhkaavat alueen turvallisuutta.",
+     "facts": [
+      "YK:n arvio: vuoden 2024 mielenosoituksissa kuoli jopa 1 400 ihmistä (France 24)",
+      "Ainakin 26 ihmistä on kuollut yhteenotoissa marraskuun jälkeen (France 24)"
+     ],
+     "n_items": 7,
+     "n_sources": 1,
+     "sources": [
+      {
+       "source": "France 24",
+       "title": "Bangladesh accuses Indian authorities of role in ousted leader Hasina's return bid",
+       "url": "https://www.france24.com/en/asia-pacific/20261229-bangladesh-accuses-indian-authorities-of-role-in-ousted-leader-hasina-s-return-bid",
+       "published": "2026-12-29T06:00:03Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Ousted PM Hasina says she was denied entry into Bangladesh",
+       "url": "https://www.france24.com/en/asia-pacific/20261228-ousted-bangladesh-pm-hasina-arrives-at-india-border-ahead-of-planned-return-home",
+       "published": "2026-12-28T06:10:21Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Ousted Bangladesh PM Sheikh Hasina plans return from exile despite death sentence",
+       "url": "https://www.france24.com/en/asia-pacific/20261227-bangladesh-sheikh-hasina-return-exile-death-sentence",
+       "published": "2026-12-27T23:43:00Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Hasina faces arrest threat from Bangladeshi government",
+       "url": "https://www.france24.com/en/hasina-faces-arrest-threat-from-bangladeshi-government",
+       "published": "2026-12-27T15:59:07Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Ousted PM Hasina faces arrest if she returns, Bangladesh prosecutor says",
+       "url": "https://www.france24.com/en/asia-pacific/20261227-ousted-pm-hasina-faces-arrest-if-she-returns-bangladesh-prosecutor-says",
+       "published": "2026-12-27T06:49:40Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Ex PM Hasina to return to Bangladesh on Monday",
+       "url": "https://www.france24.com/en/ex-pm-hasina-to-return-to-bangladesh-on-monday",
+       "published": "2026-12-26T09:36:30Z"
+      }
+     ]
+    },
+    {
+     "title": "YK:n UNIFIL-rauhanturvamissio päättyy Etelä-Libanonissa",
+     "region": "Libanon",
+     "kind": "konflikti",
+     "summary": "Yhdistyneiden kansakuntien UNIFIL-rauhanturvajoukon lähes 50 vuotta kestänyt mandaatti Etelä-Libanonissa päättyi vuoden lopussa. Noin 7 500 rauhanturvaajan vahvuisella missiolla on nyt vuosi aikaa vetäytyä asteittain alueelta, jolla se on toiminut vuoden 1978 Israelin hyökkäyksestä lähtien. Vetäytyminen tapahtuu tilanteessa, jossa Etelä-Libanon on edelleen Israelin miehityksen sekä Hizbollahin ja Israelin välisten jännitteiden alaisena. Tarkkailijoiden poistumisen pelätään jättävän alueelle turvallisuusthjiön.",
+     "why": "Kansainvälisten rauhanturvaajien lähtö lisää sotilaallisen eskalaation vaaraa hauraassa Lähi-idässä.",
+     "facts": [
+      "UNIFIL-missioon kuuluu noin 7 500 rauhanturvaajaa 45 maasta (France 24)",
+      "Mandaatti kesti vuodesta 1978 eli lähes 50 vuotta (France 24)"
+     ],
+     "n_items": 3,
+     "n_sources": 1,
+     "sources": [
+      {
+       "source": "France 24",
+       "title": "Unifil begins final year in Lebanon",
+       "url": "https://www.france24.com/en/unifil-begins-final-year-in-lebanon",
+       "published": "2027-01-01T09:28:48Z"
+      },
+      {
+       "source": "France 24",
+       "title": "What next after UNIFIL? UN peacekeepers begin withdrawing from southern Lebanon",
+       "url": "https://www.france24.com/en/tv-shows/focus/20261231-what-next-after-unifil-un-peacekeepers-begin-withdrawing-from-southern-lebanon",
+       "published": "2026-12-31T08:55:37Z"
+      },
+      {
+       "source": "France 24",
+       "title": "Guterres hails UN peacekeepers in Lebanon before mandate's expiration",
+       "url": "https://www.france24.com/en/middle-east/20261231-guterres-hails-un-peacekeepers-in-lebanon-before-mandate-expires",
+       "published": "2026-12-31T07:50:00Z"
+      }
+     ]
+    },
+    {
+     "title": "Yhdysvallat kieltää kiinalaisautojen myynnin 15 vuodeksi",
+     "region": "Yhdysvallat / Kiina",
+     "kind": "talous",
+     "summary": "Yhdysvaltain presidentti Donald Trump on allekirjoittanut lainsäädännön, joka kieltää kiinalaisten ajoneuvojen myynnin Yhdysvaltain kotimarkkinoilla 15 vuoden ajan. Washington perustelee toimenpidettä kansallisella turvallisuudella ja kotimaisten työpaikkojen suojelulla. Kiina tuomitsi päätöksen jyrkästi, ilmoitti sen rikkovan Maailman kauppajärjestön (WTO) sääntöjä ja lupasi ryhtyä vastatoimiin. Asiantuntijoiden mukaan toimet voivat häiritä Pohjois-Amerikan autoteollisuutta, joka on maailman toiseksi suurin Kiinan jälkeen.",
+     "why": "Kauppasodan syveneminen autoalalle heijastuu globaaleihin toimitusketjuihin ja autoteollisuuteen myös Euroopassa.",
+     "facts": [
+      "Yhdysvallat asetti kiinalaisille autoille 15 vuoden myyntikiellon (France 24 / BBC World)",
+      "Pohjois-Amerikan autoala on maailman toiseksi suurin Kiinan jälkeen (BBC World)"
+     ],
+     "n_items": 3,
+     "n_sources": 2,
+     "sources": [
+      {
+       "source": "France 24",
+       "title": "Beijing vows 'countermeasures' after Trump announces 15-year ban on Chinese car sales",
+       "url": "https://www.france24.com/en/asia-pacific/20270101-beijing-vows-countermeasures-after-trump-announces-15-year-ban-on-chinese-car-sales",
+       "published": "2027-01-01T05:44:02Z"
+      },
+      {
+       "source": "BBC World",
+       "title": "Why has the US banned Chinese cars?",
+       "url": "https://www.bbc.co.uk/news/articles/c6kgxrvmg0m7o?at_medium=RSS&at_campaign=rss",
+       "published": "2026-12-31T15:16:36Z"
+      },
+      {
+       "source": "BBC World",
+       "title": "Trump signs legislation to ban Chinese cars from US market",
+       "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
+       "published": "2026-12-31T07:20:23Z"
+      }
+     ]
+    }
+   ]
+  }
+ ],
  "status": {
   "france24": {
    "ok": true,
-   "new": 24
+   "new": 3
   },
   "france24-africa": {
    "ok": true,
-   "new": 13
+   "new": 0
   },
   "france24-asia": {
    "ok": true,
-   "new": 17
+   "new": 0
   },
   "france24-mideast": {
    "ok": true,
-   "new": 19
+   "new": 0
   },
   "france24-americas": {
    "ok": true,
-   "new": 27
+   "new": 0
   },
   "aljazeera": {
    "ok": true,
-   "new": 25
+   "new": 4
   },
   "bbc-world": {
    "ok": true,
-   "new": 37
+   "new": 1
   },
   "new-humanitarian": {
    "ok": true,
@@ -35,13 +292,10 @@
   },
   "crisis-group": {
    "ok": true,
-   "new": 1
+   "new": 0
   }
  },
- "error": {
-  "at": "2027-01-01T12:17:06Z",
-  "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
- },
- "pool_size": 163,
- "updated_at": "2027-01-01T12:17:06Z"
+ "error": null,
+ "pool_size": 170,
+ "updated_at": "2027-01-01T13:05:44Z"
 }
