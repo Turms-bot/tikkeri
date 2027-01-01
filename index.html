@@ -181,7 +181,6 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
       <button class="ntab" data-ntab="world" role="tab">Katveessa</button>
     </div>
     <div id="nDay">
-      <div class="chips" id="nChips"></div>
       <div id="nList" class="nlist"></div>
       <p class="note">Otsikot ja tiivistelmät tulevat lehtien omista uutissyötteistä. Klikkaus avaa jutun alkuperäisellä sivulla.</p>
     </div>
@@ -417,12 +416,8 @@ if ('mediaSession' in navigator) {
 window.addEventListener('pagehide', savePos);
 
 // ---- uutiset ----
-S.nlang = store.get('nlang', 'all');
 function renderNews() {
-  const all = S.data?.news || [];
-  const list = all.filter(n => S.nlang === 'all' || n.lang === S.nlang);
-  $('nChips').innerHTML = [['all', 'Kaikki'], ['fi', 'Suomi'], ['en', 'English']]
-    .map(([k, l]) => `<button class="chip${S.nlang === k ? ' on' : ''}" data-nlang="${k}">${l}</button>`).join('');
+  const list = (S.data?.news || []).slice().sort((a, b) => (b.published || '').localeCompare(a.published || ''));
   $('nList').innerHTML = list.length ? list.map(n => `<a class="nitem" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener">
       <span class="nmeta">${esc(n.source)} <span>· ${ago(n.published)}</span></span>
       <span class="ntitle">${esc(n.title)}</span>
@@ -482,8 +477,6 @@ $('newsBtn').onclick = openNews;
 $('nClose').onclick = closeNews;
 $('ndrawer').addEventListener('click', e => {
   if (e.target.id === 'ndrawer') closeNews();
-  const c = e.target.closest('[data-nlang]');
-  if (c) { S.nlang = c.dataset.nlang; store.set('nlang', S.nlang); renderNews(); }
   const nt = e.target.closest('[data-ntab]');
   if (nt) setNtab(nt.dataset.ntab);
   const ww = e.target.closest('[data-wweek]');
