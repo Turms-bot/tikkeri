@@ -94,6 +94,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:70
 .ntab{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:#D8D2C6;font-size:14px;font-weight:600}
 .ntab.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 .wintro{font-size:15px;line-height:1.55;color:var(--text)}
+.wlead{font-size:15.5px;line-height:1.5;color:#CFC8BB;font-weight:500;margin-bottom:14px}
 .wmeta{font-size:12px;color:var(--dim)}
 .witem{padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
 .wwhy{font-size:14px;line-height:1.5;color:var(--text);border-left:3px solid var(--acc);padding-left:10px}
@@ -448,7 +449,7 @@ function renderWorld() {
   const weeks = iss.length > 1 ? `<div class="chips">${iss.slice(0, 6).map(i => `<button class="chip${i === cur ? ' on' : ''}" data-wweek="${esc(i.week)}">vk ${+i.week.split('-W')[1]}</button>`).join('')}</div>` : '';
   $('nWorld').innerHTML = `${weeks}
     <div class="witem" style="border-bottom:0;padding-bottom:4px">
-      <span class="wintro" style="color:var(--muted);font-size:14px">Viikon merkittäviä tapahtumia, jotka jäävät pohjoismaisessa mediassa vähälle huomiolle.</span>
+      <span class="wlead">Viikon merkittäviä tapahtumia, jotka jäävät pohjoismaisessa mediassa vähälle huomiolle.</span>
       <span class="nmeta">Viikko ${+cur.week.split('-W')[1]} <span>· ${esc(fmtPeriod(cur.period))}</span></span>
       ${cur.intro ? `<p class="wintro">${esc(cur.intro)}</p>` : ''}
       <span class="wmeta">Koottu ${cur.n_items} jutusta · ${esc((cur.sources || []).join(', '))}</span>
