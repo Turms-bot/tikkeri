@@ -260,19 +260,19 @@
  "status": {
   "france24": {
    "ok": true,
-   "new": 9
+   "new": 3
   },
   "france24-africa": {
-   "ok": true,
-   "new": 0
+   "ok": false,
+   "error": "HTTP Error 403: Forbidden"
   },
   "france24-asia": {
    "ok": true,
    "new": 0
   },
   "france24-mideast": {
-   "ok": false,
-   "error": "HTTP Error 403: Forbidden"
+   "ok": true,
+   "new": 0
   },
   "france24-americas": {
    "ok": true,
@@ -280,7 +280,7 @@
   },
   "aljazeera": {
    "ok": true,
-   "new": 7
+   "new": 2
   },
   "bbc-world": {
    "ok": true,
@@ -308,6 +308,6 @@
   }
  },
  "error": null,
- "pool_size": 359,
- "updated_at": "2027-01-02T16:06:01Z"
+ "pool_size": 363,
+ "updated_at": "2027-01-02T17:05:42Z"
 }
