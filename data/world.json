@@ -260,7 +260,7 @@
  "status": {
   "france24": {
    "ok": true,
-   "new": 4
+   "new": 9
   },
   "france24-africa": {
    "ok": true,
@@ -308,6 +308,6 @@
   }
  },
  "error": null,
- "pool_size": 306,
- "updated_at": "2027-01-02T10:05:48Z"
+ "pool_size": 320,
+ "updated_at": "2027-01-02T11:05:45Z"
 }
