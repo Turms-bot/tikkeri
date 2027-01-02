@@ -280,11 +280,11 @@
   },
   "aljazeera": {
    "ok": true,
-   "new": 2
+   "new": 4
   },
   "bbc-world": {
    "ok": true,
-   "new": 6
+   "new": 0
   },
   "new-humanitarian": {
    "ok": true,
@@ -308,6 +308,6 @@
   }
  },
  "error": null,
- "pool_size": 282,
- "updated_at": "2027-01-02T07:05:45Z"
+ "pool_size": 286,
+ "updated_at": "2027-01-02T08:05:47Z"
 }
