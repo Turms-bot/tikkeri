@@ -260,7 +260,7 @@
  "status": {
   "france24": {
    "ok": true,
-   "new": 1
+   "new": 4
   },
   "france24-africa": {
    "ok": true,
@@ -280,11 +280,11 @@
   },
   "aljazeera": {
    "ok": true,
-   "new": 10
+   "new": 4
   },
   "bbc-world": {
    "ok": true,
-   "new": 0
+   "new": 2
   },
   "new-humanitarian": {
    "ok": true,
@@ -308,6 +308,6 @@
   }
  },
  "error": null,
- "pool_size": 297,
- "updated_at": "2027-01-02T09:05:45Z"
+ "pool_size": 306,
+ "updated_at": "2027-01-02T10:05:48Z"
 }
